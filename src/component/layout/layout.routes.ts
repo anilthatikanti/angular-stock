@@ -17,6 +17,11 @@ export const routes: Routes = [
       import('../storage/storage.component').then((m) => m.StorageComponent),
   },
   {
+    path: 'signals',
+    loadComponent: () =>
+      import('../signals/signals.component').then((m) => m.SignalsComponent),
+  },
+  {
     path: 'performance',
     loadComponent: () =>
       import('../performance/performance.component').then(

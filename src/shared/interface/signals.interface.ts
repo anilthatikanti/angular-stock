@@ -1,0 +1,133 @@
+// Shapes returned by trading-signal-server /signals/*.
+
+export type StrategyName = 'sweep_fvg' | 'breakout' | 'breakdown';
+export type Side = 'BUY' | 'SELL';
+export type SignalInterval = '1d' | '1h' | '15m';
+
+export interface IStrategyInfo {
+  name: StrategyName;
+  describe: string;
+}
+
+/** One rule of a strategy: why a signal fired (or what was missing). */
+export interface ISignalRule {
+  rule: string;
+  passed: boolean;
+  required: boolean;
+  detail: string;
+}
+
+export interface IBacktestSummary {
+  trades: number;
+  openTrades: number;
+  wins: number;
+  losses: number;
+  winRate: number | null;
+  avgR: number | null;
+  totalR: number;
+  profitFactor: number | null;
+  maxDrawdownR: number;
+  t1HitRate: number | null;
+  avgBarsHeld: number | null;
+}
+
+export interface IPositionSize {
+  qty: number;
+  capitalUsed: number;
+  maxLoss: number;
+  limitedBy: 'risk' | 'capital' | string;
+}
+
+export interface INotifyResult {
+  ok?: boolean;
+  skipped?: boolean;
+  reason?: string;
+  provider?: string;
+  error?: string;
+}
+
+export interface ISignal {
+  key: string;
+  symbol: string;
+  interval: SignalInterval;
+  strategy: StrategyName;
+  side: Side;
+  candleTime: string;
+  candleClosed?: boolean;
+  entry: number;
+  stopLoss: number;
+  riskPerShare: number;
+  targets: number[];
+  score: number;
+  maxScore: number;
+  rules: ISignalRule[];
+  invalidation: string;
+  level?: number;
+  fvg?: { low: number; high: number };
+  sweep?: { date: string; level: number; extreme: number };
+  size?: IPositionSize;
+  backtest?: IBacktestSummary;
+  notified?: INotifyResult;
+  createdAt: string;
+}
+
+export interface IScanReport {
+  startedAt: string;
+  symbols: number;
+  newSignals: { key: string; symbol: string; strategy: StrategyName; side: Side }[];
+  errors: { symbol: string; error: string }[];
+  ms: number;
+  skipped?: boolean;
+  reason?: string;
+}
+
+export interface IScannerStatus {
+  nseOpen: boolean;
+  scanner: { enabled: boolean; interval: SignalInterval; everyMin: number; strategies: StrategyName[] };
+  whatsappProvider: string;
+  lastScan: IScanReport | null;
+}
+
+export interface IRuleImpact {
+  rule: string;
+  tradesWith: number;
+  winRateWith: number | null;
+  tradesWithout: number;
+  winRateWithout: number | null;
+}
+
+export interface IBacktestTrade {
+  entryTime: string;
+  exitTime: string;
+  side: Side;
+  entry: number;
+  stopLoss: number;
+  targets: number[];
+  r: number;
+  targetsHit: number;
+  exitReason: string;
+  bars: number;
+  score: number;
+  passedRules: string[];
+  open: boolean;
+}
+
+export interface IBacktestResult {
+  symbol: string;
+  strategy: StrategyName;
+  interval: SignalInterval;
+  bars: number;
+  from: string;
+  to: string;
+  summary: IBacktestSummary;
+  ruleImpact: IRuleImpact[];
+  trades?: IBacktestTrade[];
+}
+
+export interface IBacktestRequest {
+  symbols: string[];
+  strategy: StrategyName;
+  interval: SignalInterval;
+  days: number;
+  includeTrades: boolean;
+}

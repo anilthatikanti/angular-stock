@@ -1,0 +1,59 @@
+import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { CommonModule, DecimalPipe } from '@angular/common';
+import { TagModule } from 'primeng/tag';
+import { ButtonModule } from 'primeng/button';
+import { TooltipModule } from 'primeng/tooltip';
+import { ISignal } from '../../../shared/interface/signals.interface';
+
+export const STRATEGY_LABELS: Record<string, string> = {
+  sweep_fvg: 'Sweep + FVG',
+  breakout: 'Breakout',
+  breakdown: 'Breakdown',
+};
+
+/** One signal: levels, position size, every rule with pass/fail, backtest context. */
+@Component({
+  selector: 'app-signal-card',
+  standalone: true,
+  imports: [CommonModule, DecimalPipe, TagModule, ButtonModule, TooltipModule],
+  templateUrl: './signal-card.component.html',
+  styleUrl: './signal-card.component.css',
+})
+export class SignalCardComponent {
+  @Input({ required: true }) signal!: ISignal;
+  @Output() showChart = new EventEmitter<ISignal>();
+
+  showAllRules = false;
+  labels = STRATEGY_LABELS;
+
+  get name(): string {
+    return this.signal.symbol.replace(/\.(NS|BO)$/, '');
+  }
+
+  get requiredRules() {
+    return this.signal.rules.filter(r => r.required);
+  }
+
+  get confirmations() {
+    return this.signal.rules.filter(r => !r.required);
+  }
+
+  /** R multiple of a target: how many times the risk it pays. */
+  rOf(target: number): number {
+    const risk = Math.abs(this.signal.entry - this.signal.stopLoss);
+    return risk ? Math.abs(target - this.signal.entry) / risk : 0;
+  }
+
+  get notifyText(): { text: string; severity: 'success' | 'warning' | 'danger' | 'secondary' } | null {
+    const n = this.signal.notified;
+    if (!n) return null;
+    if (n.skipped) return { text: n.reason ? `Not sent: ${n.reason}` : 'Not sent', severity: 'secondary' };
+    if (n.ok) return { text: `WhatsApp sent (${n.provider})`, severity: 'success' };
+    return { text: `WhatsApp failed${n.error ? ': ' + n.error : ''}`, severity: 'danger' };
+  }
+
+  get backtestWeak(): boolean {
+    const b = this.signal.backtest;
+    return !!b && b.trades > 0 && (b.profitFactor ?? 0) < 1;
+  }
+}

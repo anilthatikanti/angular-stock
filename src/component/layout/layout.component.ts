@@ -69,6 +69,11 @@ export class LayoutComponent implements OnInit {
       icon: 'pi pi-home',
       routerLink: '/dashboard',
     },
+    {
+      label: 'Signals',
+      icon: 'pi pi-bolt',
+      routerLink: '/signals',
+    },
     // {
     //   label: 'Performance',
     //   icon: 'pi pi-chart-line',

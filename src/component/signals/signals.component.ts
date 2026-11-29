@@ -1,0 +1,284 @@
+import { Component, OnInit } from '@angular/core';
+import { CommonModule, DecimalPipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { MessageService } from 'primeng/api';
+import { TabViewModule } from 'primeng/tabview';
+import { ButtonModule } from 'primeng/button';
+import { TagModule } from 'primeng/tag';
+import { DropdownModule } from 'primeng/dropdown';
+import { ChipsModule } from 'primeng/chips';
+import { InputTextModule } from 'primeng/inputtext';
+import { TableModule } from 'primeng/table';
+import { DialogModule } from 'primeng/dialog';
+import { CheckboxModule } from 'primeng/checkbox';
+import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { TooltipModule } from 'primeng/tooltip';
+import { SignalsService } from '../../shared/services/signals.service';
+import {
+  IBacktestResult,
+  IScannerStatus,
+  ISignal,
+  IStrategyInfo,
+  SignalInterval,
+  StrategyName,
+} from '../../shared/interface/signals.interface';
+import { SignalCardComponent, STRATEGY_LABELS } from './signal-card/signal-card.component';
+import { SignalChartComponent } from './signal-chart/signal-chart.component';
+
+type Option<T> = { label: string; value: T };
+
+/** Adds ".NS" when the user types a bare NSE ticker like "tcs". */
+export function toYahooSymbol(raw: string): string {
+  const s = raw.trim().toUpperCase();
+  if (!s) return s;
+  return /[.^=]/.test(s) ? s : `${s}.NS`;
+}
+
+@Component({
+  selector: 'app-signals',
+  standalone: true,
+  imports: [
+    CommonModule, DecimalPipe, FormsModule,
+    TabViewModule, ButtonModule, TagModule, DropdownModule, ChipsModule, InputTextModule,
+    TableModule, DialogModule, CheckboxModule, ProgressSpinnerModule, TooltipModule,
+    SignalCardComponent, SignalChartComponent,
+  ],
+  templateUrl: './signals.component.html',
+  styleUrl: './signals.component.css',
+})
+export class SignalsComponent implements OnInit {
+  labels = STRATEGY_LABELS;
+  activeTab = 0;
+
+  // status / scanner
+  status?: IScannerStatus;
+  statusError = '';
+  scanning = false;
+  testingWhatsApp = false;
+
+  // signals list
+  signals: ISignal[] = [];
+  loadingSignals = false;
+  signalsError = '';
+  filterStrategy: StrategyName | null = null;
+  filterSymbol = '';
+  strategyOptions: Option<StrategyName | null>[] = [{ label: 'All strategies', value: null }];
+
+  // analyze
+  analyzeSymbol = '';
+  analyzeInterval: SignalInterval = '1d';
+  analyzing = false;
+  analyzeResult?: { symbol: string; signals: ISignal[] };
+  analyzeError = '';
+
+  // backtest
+  btSymbols: string[] = ['TCS.NS', 'INFY.NS', 'RELIANCE.NS'];
+  btStrategy: StrategyName = 'sweep_fvg';
+  btInterval: SignalInterval = '1d';
+  btYears = 5;
+  btIncludeTrades = false;
+  backtesting = false;
+  btResults: IBacktestResult[] = [];
+  btError = '';
+  btStrategyOptions: Option<StrategyName>[] = [];
+
+  // scanner watchlist
+  watchlist: string[] = [];
+  watchlistSaving = false;
+
+  // chart dialog
+  chartSignal: ISignal | null = null;
+
+  intervalOptions: Option<SignalInterval>[] = [
+    { label: 'Daily', value: '1d' },
+    { label: '1 hour', value: '1h' },
+    { label: '15 min', value: '15m' },
+  ];
+  yearOptions: Option<number>[] = [1, 2, 3, 5, 10].map(y => ({ label: `${y} year${y > 1 ? 's' : ''}`, value: y }));
+
+  constructor(private api: SignalsService, private toast: MessageService) {}
+
+  ngOnInit() {
+    this.loadStrategies();
+    this.loadStatus();
+    this.loadSignals();
+    this.loadWatchlist();
+  }
+
+  // ---------- helpers ----------
+
+  private fail(summary: string, err: unknown): string {
+    const detail = SignalsService.errorText(err);
+    this.toast.add({ severity: 'error', summary, detail });
+    return detail;
+  }
+
+  shortName(symbol: string) {
+    return symbol.replace(/\.(NS|BO)$/, '');
+  }
+
+  /** Arrow function so it can be passed to Array.map in the template. */
+  labelOf = (name: string) => this.labels[name] || name;
+
+  // ---------- loaders ----------
+
+  async loadStrategies() {
+    try {
+      const list: IStrategyInfo[] = await this.api.strategies();
+      this.strategyOptions = [{ label: 'All strategies', value: null }, ...list.map(s => ({ label: this.labels[s.name] || s.name, value: s.name }))];
+      this.btStrategyOptions = list.map(s => ({ label: this.labels[s.name] || s.name, value: s.name }));
+    } catch {
+      // the list is only used for dropdowns; fall back to the known strategies
+      this.btStrategyOptions = Object.entries(this.labels).map(([value, label]) => ({ label, value: value as StrategyName }));
+      this.strategyOptions = [{ label: 'All strategies', value: null }, ...this.btStrategyOptions];
+    }
+  }
+
+  async loadStatus() {
+    try {
+      this.status = await this.api.status();
+      this.statusError = '';
+    } catch (err) {
+      this.statusError = SignalsService.errorText(err);
+    }
+  }
+
+  async loadSignals() {
+    this.loadingSignals = true;
+    this.signalsError = '';
+    try {
+      this.signals = await this.api.list({
+        strategy: this.filterStrategy || undefined,
+        symbol: this.filterSymbol ? toYahooSymbol(this.filterSymbol) : undefined,
+        limit: 200,
+      });
+    } catch (err) {
+      this.signalsError = SignalsService.errorText(err);
+    } finally {
+      this.loadingSignals = false;
+    }
+  }
+
+  async loadWatchlist() {
+    try {
+      this.watchlist = await this.api.getWatchlist();
+    } catch {
+      /* shown via the status error */
+    }
+  }
+
+  // ---------- actions ----------
+
+  async scanNow() {
+    this.scanning = true;
+    try {
+      const r = await this.api.scan();
+      if (r.skipped) {
+        this.toast.add({ severity: 'info', summary: 'Scan already running', detail: r.reason });
+      } else {
+        const found = r.newSignals.length;
+        this.toast.add({
+          severity: found ? 'success' : 'info',
+          summary: `Scanned ${r.symbols} stocks in ${(r.ms / 1000).toFixed(1)}s`,
+          detail: found ? `${found} new signal(s)` : 'No new signals on the latest candles',
+        });
+        if (r.errors.length) {
+          this.toast.add({ severity: 'warn', summary: `${r.errors.length} symbol(s) failed`, detail: r.errors.map(e => `${e.symbol}: ${e.error}`).join('; ') });
+        }
+      }
+      await Promise.all([this.loadSignals(), this.loadStatus()]);
+    } catch (err) {
+      this.fail('Scan failed', err);
+    } finally {
+      this.scanning = false;
+    }
+  }
+
+  async testWhatsApp() {
+    this.testingWhatsApp = true;
+    try {
+      const r = await this.api.testWhatsApp();
+      this.toast.add(r.ok
+        ? { severity: 'success', summary: 'WhatsApp test sent', detail: `Provider: ${r.provider}` }
+        : { severity: 'error', summary: 'WhatsApp test failed', detail: r.error || r.provider });
+    } catch (err) {
+      this.fail('WhatsApp test failed', err);
+    } finally {
+      this.testingWhatsApp = false;
+    }
+  }
+
+  async analyze() {
+    const symbol = toYahooSymbol(this.analyzeSymbol);
+    if (!symbol) return;
+    this.analyzing = true;
+    this.analyzeError = '';
+    this.analyzeResult = undefined;
+    try {
+      const r = await this.api.analyze(symbol, this.analyzeInterval);
+      this.analyzeResult = { symbol: r.symbol, signals: r.signals };
+    } catch (err) {
+      this.analyzeError = SignalsService.errorText(err);
+    } finally {
+      this.analyzing = false;
+    }
+  }
+
+  normalizeBtSymbols() {
+    this.btSymbols = [...new Set(this.btSymbols.map(toYahooSymbol).filter(Boolean))];
+  }
+
+  async runBacktest() {
+    this.normalizeBtSymbols();
+    if (!this.btSymbols.length) return;
+    this.backtesting = true;
+    this.btError = '';
+    try {
+      this.btResults = await this.api.backtest({
+        symbols: this.btSymbols,
+        strategy: this.btStrategy,
+        interval: this.btInterval,
+        days: this.btYears * 365,
+        includeTrades: this.btIncludeTrades,
+      });
+    } catch (err) {
+      this.btError = SignalsService.errorText(err);
+      this.btResults = [];
+    } finally {
+      this.backtesting = false;
+    }
+  }
+
+  /** All symbols together (win rate and R are additive across trades). */
+  get btTotals() {
+    const rows = this.btResults.filter(r => r.summary.trades > 0);
+    const trades = rows.reduce((a, r) => a + r.summary.trades, 0);
+    const wins = rows.reduce((a, r) => a + r.summary.wins, 0);
+    const totalR = rows.reduce((a, r) => a + r.summary.totalR, 0);
+    return {
+      trades,
+      winRate: trades ? (wins / trades) * 100 : null,
+      totalR,
+      avgR: trades ? totalR / trades : null,
+      profitable: rows.filter(r => r.summary.totalR > 0).length,
+      stocks: this.btResults.length,
+    };
+  }
+
+  async saveWatchlist() {
+    this.watchlist = [...new Set(this.watchlist.map(toYahooSymbol).filter(Boolean))];
+    this.watchlistSaving = true;
+    try {
+      this.watchlist = await this.api.setWatchlist(this.watchlist);
+      this.toast.add({ severity: 'success', summary: 'Scanner watchlist saved', detail: `${this.watchlist.length} stocks` });
+    } catch (err) {
+      this.fail('Could not save watchlist', err);
+    } finally {
+      this.watchlistSaving = false;
+    }
+  }
+
+  openChart(s: ISignal) {
+    this.chartSignal = s;
+  }
+}

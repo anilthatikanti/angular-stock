@@ -1,0 +1,89 @@
+<article class="signal-card" [class.buy]="signal.side === 'BUY'" [class.sell]="signal.side === 'SELL'">
+  <header class="card-head">
+    <div class="flex align-items-center gap-2 flex-wrap">
+      <p-tag [value]="signal.side" [severity]="signal.side === 'BUY' ? 'success' : 'danger'" />
+      <span class="symbol">{{ name }}</span>
+      <span class="muted">{{ labels[signal.strategy] || signal.strategy }} · {{ signal.interval }}</span>
+      @if (signal.candleClosed === false) {
+      <p-tag value="candle forming" severity="warning" pTooltip="The candle had not closed when this signal fired; it can still change." />
+      }
+    </div>
+    <div class="flex align-items-center gap-2">
+      <span class="score" pTooltip="Confirmations passed">{{ signal.score }}/{{ signal.maxScore }}</span>
+      <p-button icon="pi pi-chart-line" [text]="true" [rounded]="true" size="small"
+        pTooltip="Show chart" (onClick)="showChart.emit(signal)" ariaLabel="Show chart" />
+    </div>
+  </header>
+
+  <div class="muted text-xs mb-2">
+    Candle {{ signal.candleTime | date: 'd MMM y, HH:mm' }} · found {{ signal.createdAt | date: 'd MMM, HH:mm' }}
+  </div>
+
+  <div class="levels">
+    <div class="level">
+      <span class="label">Entry</span>
+      <span class="value">₹{{ signal.entry | number: '1.2-2' }}</span>
+    </div>
+    <div class="level">
+      <span class="label">Stop loss</span>
+      <span class="value text-red-600">₹{{ signal.stopLoss | number: '1.2-2' }}</span>
+      <span class="sub">risk ₹{{ signal.riskPerShare | number: '1.2-2' }}/share</span>
+    </div>
+    @for (t of signal.targets; track $index) {
+    <div class="level">
+      <span class="label">T{{ $index + 1 }}</span>
+      <span class="value text-green-600">₹{{ t | number: '1.2-2' }}</span>
+      <span class="sub">{{ rOf(t) | number: '1.1-1' }}R</span>
+    </div>
+    }
+    @if (signal.size) {
+    <div class="level">
+      <span class="label">Qty</span>
+      <span class="value">{{ signal.size.qty }}</span>
+      <span class="sub">
+        @if (signal.size.qty > 0) { ₹{{ signal.size.capitalUsed | number: '1.0-0' }} · max loss ₹{{ signal.size.maxLoss | number: '1.0-0' }} }
+        @else { limited by {{ signal.size.limitedBy }} }
+      </span>
+    </div>
+    }
+  </div>
+
+  @if (signal.fvg) {
+  <div class="text-sm mb-1"><b>FVG zone:</b> ₹{{ signal.fvg.low | number: '1.2-2' }} – ₹{{ signal.fvg.high | number: '1.2-2' }}</div>
+  }
+  <div class="text-sm mb-2"><b>Cancel if:</b> {{ signal.invalidation }}</div>
+
+  <section class="rules">
+    <div class="rules-title">Why it triggered</div>
+    @for (r of requiredRules; track r.rule) {
+    <div class="rule">
+      <i class="pi" [class.pi-check-circle]="r.passed" [class.pi-times-circle]="!r.passed" [class.ok]="r.passed" [class.no]="!r.passed"></i>
+      <span><b>{{ r.rule }}</b> <span class="muted">– {{ r.detail }}</span></span>
+    </div>
+    }
+    @if (showAllRules) {
+    <div class="rules-title mt-2">Confirmations ({{ signal.score }} of {{ signal.maxScore }})</div>
+    @for (r of confirmations; track r.rule) {
+    <div class="rule">
+      <i class="pi" [class.pi-check-circle]="r.passed" [class.pi-times-circle]="!r.passed" [class.ok]="r.passed" [class.no]="!r.passed"></i>
+      <span>{{ r.rule }} <span class="muted">– {{ r.detail }}</span></span>
+    </div>
+    }
+    }
+    <button type="button" class="link" (click)="showAllRules = !showAllRules">
+      {{ showAllRules ? 'Hide confirmations' : 'Show ' + confirmations.length + ' confirmations' }}
+    </button>
+  </section>
+
+  <footer class="card-foot">
+    @if (signal.backtest; as b) {
+    <span class="text-xs" [class.text-red-600]="backtestWeak" pTooltip="Same rules replayed on this stock's history">
+      Backtest on this stock: {{ b.trades }} trades
+      @if (b.trades) { · win {{ b.winRate }}% · avg {{ b.avgR | number: '1.2-2' }}R · PF {{ b.profitFactor ?? '–' }} }
+    </span>
+    }
+    @if (notifyText; as n) {
+    <p-tag [value]="n.text" [severity]="n.severity" styleClass="text-xs" />
+    }
+  </footer>
+</article>

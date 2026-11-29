@@ -1,0 +1,253 @@
+<div class="flex flex-column gap-3 signals-page">
+  <div class="flex flex-wrap justify-content-between align-items-start gap-2">
+    <div class="page-header">
+      <h2 class="page-title">Signals</h2>
+      <div class="page-subtitle">
+        <i class="pi pi-bolt"></i>
+        <span class="page-subtitle-text">Breakout, breakdown and sweep + FVG setups, with the reason each one fired</span>
+      </div>
+    </div>
+    <div class="flex gap-2 flex-wrap">
+      <p-button label="Scan now" icon="pi pi-refresh" size="small" [loading]="scanning" (onClick)="scanNow()" />
+      <p-button label="Test WhatsApp" icon="pi pi-whatsapp" size="small" severity="secondary" [outlined]="true"
+        [loading]="testingWhatsApp" (onClick)="testWhatsApp()" />
+    </div>
+  </div>
+
+  <!-- status strip -->
+  @if (statusError) {
+  <div class="notice error"><i class="pi pi-exclamation-triangle"></i> {{ statusError }}</div>
+  } @else if (status) {
+  <div class="status-strip">
+    <p-tag [value]="status.nseOpen ? 'NSE open' : 'NSE closed'" [severity]="status.nseOpen ? 'success' : 'secondary'" />
+    <span>
+      Scanner {{ status.scanner.enabled ? 'on' : 'off' }} · every {{ status.scanner.everyMin }} min ·
+      {{ status.scanner.interval }} candles · {{ watchlist.length }} stocks
+    </span>
+    @if (status.lastScan; as ls) {
+    <span class="muted">Last scan {{ ls.startedAt | date: 'd MMM, HH:mm' }} · {{ ls.newSignals.length }} new · {{ ls.errors.length }} errors</span>
+    }
+    <span class="muted">WhatsApp: {{ status.whatsappProvider }}</span>
+  </div>
+  }
+
+  <p-tabView [(activeIndex)]="activeTab" styleClass="signals-tabs">
+    <!-- ================= SIGNALS ================= -->
+    <p-tabPanel header="Signals">
+      <div class="toolbar flex flex-wrap gap-2 align-items-center mb-3">
+        <p-dropdown [options]="strategyOptions" [(ngModel)]="filterStrategy" (onChange)="loadSignals()"
+          optionLabel="label" optionValue="value" styleClass="w-12rem" />
+        <input pInputText type="text" placeholder="Symbol, e.g. TCS" [(ngModel)]="filterSymbol"
+          (keyup.enter)="loadSignals()" class="w-10rem" />
+        <p-button icon="pi pi-search" size="small" [text]="true" (onClick)="loadSignals()" ariaLabel="Filter" />
+        <span class="muted text-sm ml-auto">{{ signals.length }} signal(s)</span>
+      </div>
+
+      @if (loadingSignals) {
+      <div class="center"><p-progressSpinner styleClass="w-3rem h-3rem" strokeWidth="4" /></div>
+      } @else if (signalsError) {
+      <div class="notice error"><i class="pi pi-exclamation-triangle"></i> {{ signalsError }}</div>
+      } @else if (!signals.length) {
+      <div class="empty">
+        <i class="pi pi-inbox"></i>
+        <p>No signals yet.</p>
+        <p class="muted text-sm">The scanner checks your watchlist every {{ status?.scanner?.everyMin || 15 }} minutes while NSE is open.
+          Press <b>Scan now</b> to check immediately.</p>
+      </div>
+      } @else {
+      <div class="cards">
+        @for (s of signals; track s.key) {
+        <app-signal-card [signal]="s" (showChart)="openChart($event)" />
+        }
+      </div>
+      }
+    </p-tabPanel>
+
+    <!-- ================= ANALYZE ================= -->
+    <p-tabPanel header="Analyze">
+      <p class="muted text-sm mb-3">Check one stock on its latest candle right now. Nothing is stored and no alert is sent.</p>
+      <div class="toolbar flex flex-wrap gap-2 align-items-center mb-3">
+        <input pInputText type="text" placeholder="Symbol, e.g. RELIANCE" [(ngModel)]="analyzeSymbol"
+          (keyup.enter)="analyze()" class="w-12rem" />
+        <p-dropdown [options]="intervalOptions" [(ngModel)]="analyzeInterval" optionLabel="label" optionValue="value" styleClass="w-9rem" />
+        <p-button label="Analyze" icon="pi pi-search" size="small" [loading]="analyzing"
+          [disabled]="!analyzeSymbol.trim()" (onClick)="analyze()" />
+      </div>
+      @if (analyzeError) {
+      <div class="notice error"><i class="pi pi-exclamation-triangle"></i> {{ analyzeError }}</div>
+      } @else if (analyzeResult) {
+      @if (analyzeResult.signals.length) {
+      <div class="cards">
+        @for (s of analyzeResult.signals; track s.strategy + s.side) {
+        <app-signal-card [signal]="s" (showChart)="openChart($event)" />
+        }
+      </div>
+      } @else {
+      <div class="empty">
+        <i class="pi pi-minus-circle"></i>
+        <p>No setup on {{ shortName(analyzeResult.symbol) }}'s latest candle.</p>
+        <p class="muted text-sm">None of the strategies had all their required rules met.</p>
+      </div>
+      }
+      }
+    </p-tabPanel>
+
+    <!-- ================= BACKTEST ================= -->
+    <p-tabPanel header="Backtest">
+      <p class="muted text-sm mb-3">
+        Replays a strategy over history with the trade plan's exits (50% at T1 then stop to entry, 30% at T2, rest at T3)
+        and 0.25% charges. Results are in R: 1R = the amount risked per trade.
+      </p>
+      <div class="bt-form">
+        <div class="field">
+          <label>Stocks</label>
+          <p-chips [(ngModel)]="btSymbols" (onAdd)="normalizeBtSymbols()" separator="," placeholder="Type and press Enter" styleClass="w-full" />
+        </div>
+        <div class="field">
+          <label>Strategy</label>
+          <p-dropdown [options]="btStrategyOptions" [(ngModel)]="btStrategy" optionLabel="label" optionValue="value" styleClass="w-full" />
+        </div>
+        <div class="field">
+          <label>Candles</label>
+          <p-dropdown [options]="intervalOptions" [(ngModel)]="btInterval" optionLabel="label" optionValue="value" styleClass="w-full" />
+        </div>
+        <div class="field">
+          <label>History</label>
+          <p-dropdown [options]="yearOptions" [(ngModel)]="btYears" optionLabel="label" optionValue="value" styleClass="w-full" />
+        </div>
+        <div class="field checkbox-field">
+          <p-checkbox [(ngModel)]="btIncludeTrades" [binary]="true" inputId="bt-trades" />
+          <label for="bt-trades">Show trades</label>
+        </div>
+        <div class="field">
+          <p-button label="Run backtest" icon="pi pi-play" size="small" [loading]="backtesting"
+            [disabled]="!btSymbols.length" (onClick)="runBacktest()" />
+        </div>
+      </div>
+      @if (btInterval !== '1d') {
+      <p class="muted text-xs mt-1">Yahoo keeps about 2 years of 1-hour and 60 days of 15-minute candles.</p>
+      }
+
+      @if (btError) {
+      <div class="notice error mt-3"><i class="pi pi-exclamation-triangle"></i> {{ btError }}</div>
+      }
+
+      @if (btResults.length) {
+      @if (btTotals; as t) {
+      <div class="totals mt-3">
+        <div><span class="label">Trades</span><span class="value">{{ t.trades }}</span></div>
+        <div><span class="label">Win rate</span><span class="value">{{ t.winRate === null ? '–' : (t.winRate | number: '1.0-1') + '%' }}</span></div>
+        <div><span class="label">Avg per trade</span>
+          <span class="value" [class.text-green-600]="(t.avgR ?? 0) > 0" [class.text-red-600]="(t.avgR ?? 0) < 0">{{ t.avgR === null ? '–' : (t.avgR | number: '1.2-2') + 'R' }}</span></div>
+        <div><span class="label">Total</span>
+          <span class="value" [class.text-green-600]="t.totalR > 0" [class.text-red-600]="t.totalR < 0">{{ t.totalR | number: '1.1-1' }}R</span></div>
+        <div><span class="label">Profitable stocks</span><span class="value">{{ t.profitable }} / {{ t.stocks }}</span></div>
+      </div>
+      }
+
+      <p-table [value]="btResults" dataKey="symbol" styleClass="p-datatable-sm mt-3" [scrollable]="true">
+        <ng-template pTemplate="header">
+          <tr>
+            <th style="width: 2.5rem"></th>
+            <th>Stock</th>
+            <th class="num">Trades</th>
+            <th class="num">Win %</th>
+            <th class="num">Avg R</th>
+            <th class="num">Total R</th>
+            <th class="num" pTooltip="Profit factor: gross wins / gross losses. Below 1 = losing.">PF</th>
+            <th class="num">Max DD</th>
+            <th class="num">T1 hit %</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-r let-expanded="expanded">
+          <tr>
+            <td><p-button type="button" [pRowToggler]="r" [text]="true" [rounded]="true" size="small"
+                [icon]="expanded ? 'pi pi-chevron-down' : 'pi pi-chevron-right'" ariaLabel="Details" /></td>
+            <td><b>{{ shortName(r.symbol) }}</b> <span class="muted text-xs">{{ r.bars }} candles</span></td>
+            <td class="num">{{ r.summary.trades }}</td>
+            <td class="num">{{ r.summary.winRate ?? '–' }}</td>
+            <td class="num" [class.text-red-600]="(r.summary.avgR ?? 0) < 0" [class.text-green-600]="(r.summary.avgR ?? 0) > 0">{{ r.summary.avgR ?? '–' }}</td>
+            <td class="num" [class.text-red-600]="r.summary.totalR < 0" [class.text-green-600]="r.summary.totalR > 0">{{ r.summary.totalR }}</td>
+            <td class="num" [class.text-red-600]="r.summary.profitFactor !== null && r.summary.profitFactor < 1">{{ r.summary.profitFactor ?? '–' }}</td>
+            <td class="num">{{ r.summary.maxDrawdownR }}R</td>
+            <td class="num">{{ r.summary.t1HitRate ?? '–' }}</td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="rowexpansion" let-r>
+          <tr>
+            <td colspan="9" class="expansion">
+              <div class="rules-title">Does each confirmation help? (win rate with vs without it)</div>
+              @if (r.ruleImpact.length) {
+              <table class="mini">
+                <tr><th>Confirmation</th><th class="num">With</th><th class="num">Without</th></tr>
+                @for (ri of r.ruleImpact; track ri.rule) {
+                <tr>
+                  <td>{{ ri.rule }}</td>
+                  <td class="num">{{ ri.winRateWith ?? '–' }}% <span class="muted">({{ ri.tradesWith }})</span></td>
+                  <td class="num">{{ ri.winRateWithout ?? '–' }}% <span class="muted">({{ ri.tradesWithout }})</span></td>
+                </tr>
+                }
+              </table>
+              } @else {
+              <p class="muted text-sm">No trades to compare.</p>
+              }
+
+              @if (r.trades?.length) {
+              <div class="rules-title mt-3">Trades</div>
+              <div class="trades-scroll">
+                <table class="mini">
+                  <tr><th>Entry date</th><th>Side</th><th class="num">Entry</th><th class="num">Stop</th><th class="num">Targets hit</th><th>Exit</th><th class="num">Bars</th><th class="num">Result</th></tr>
+                  @for (t of r.trades; track t.entryTime) {
+                  <tr>
+                    <td>{{ t.entryTime | date: 'd MMM y' }}</td>
+                    <td>{{ t.side }}</td>
+                    <td class="num">{{ t.entry | number: '1.2-2' }}</td>
+                    <td class="num">{{ t.stopLoss | number: '1.2-2' }}</td>
+                    <td class="num">{{ t.targetsHit }}</td>
+                    <td>{{ t.exitReason }}</td>
+                    <td class="num">{{ t.bars }}</td>
+                    <td class="num" [class.text-green-600]="t.r > 0" [class.text-red-600]="t.r <= 0">{{ t.r | number: '1.2-2' }}R</td>
+                  </tr>
+                  }
+                </table>
+              </div>
+              }
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+      }
+    </p-tabPanel>
+
+    <!-- ================= SCANNER ================= -->
+    <p-tabPanel header="Scanner">
+      <p class="muted text-sm mb-3">
+        Stocks the scanner checks automatically while NSE is open. New signals are stored here and sent to WhatsApp.
+        Bare NSE tickers get ".NS" added (TCS → TCS.NS).
+      </p>
+      <div class="field mb-3">
+        <label>Watchlist ({{ watchlist.length }})</label>
+        <p-chips [(ngModel)]="watchlist" separator="," placeholder="Add a stock and press Enter" styleClass="w-full" />
+      </div>
+      <p-button label="Save watchlist" icon="pi pi-save" size="small" [loading]="watchlistSaving" (onClick)="saveWatchlist()" />
+
+      @if (status) {
+      <div class="settings mt-4">
+        <div><span class="label">Strategies</span><span>{{ status.scanner.strategies.map(labelOf).join(', ') }}</span></div>
+        <div><span class="label">Candles</span><span>{{ status.scanner.interval }}</span></div>
+        <div><span class="label">Runs every</span><span>{{ status.scanner.everyMin }} min (NSE hours)</span></div>
+        <div><span class="label">WhatsApp</span><span>{{ status.whatsappProvider }}</span></div>
+      </div>
+      <p class="muted text-xs mt-2">Strategies, interval and WhatsApp settings are set in the trading server's .env.</p>
+      }
+    </p-tabPanel>
+  </p-tabView>
+</div>
+
+<p-dialog [visible]="!!chartSignal" (visibleChange)="!$event && (chartSignal = null)" [modal]="true"
+  [header]="chartSignal ? chartSignal.side + ' ' + shortName(chartSignal.symbol) + ' · ' + (labels[chartSignal.strategy] || chartSignal.strategy) : ''"
+  [style]="{ width: 'min(900px, 96vw)' }" [dismissableMask]="true">
+  @if (chartSignal) {
+  <app-signal-chart [signal]="chartSignal" />
+  }
+</p-dialog>

@@ -1,0 +1,72 @@
+.signal-card {
+  background: #ffffff;
+  border: 1px solid #e6e9ed;
+  border-left: 4px solid #94a3b8;
+  border-radius: 10px;
+  padding: 12px 14px;
+  box-shadow: 0 1px 3px #0000000d;
+}
+.signal-card.buy { border-left-color: #16a34a; }
+.signal-card.sell { border-left-color: #dc2626; }
+
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.symbol { font-size: 1.05rem; font-weight: 700; color: #0f172a; }
+.muted { color: #64748b; }
+.score {
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+  background: #f1f5f9;
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+.levels {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 8px;
+  margin: 8px 0;
+}
+.level {
+  display: flex;
+  flex-direction: column;
+  background: #f8fafc;
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+.level .label { font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 0.03em; }
+.level .value { font-size: 0.95rem; font-weight: 600; color: #0f172a; }
+.level .sub { font-size: 11px; color: #64748b; }
+
+.rules { border-top: 1px solid #f1f5f9; padding-top: 8px; margin-top: 4px; }
+.rules-title { font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 4px; }
+.rule { display: flex; gap: 6px; align-items: flex-start; font-size: 13px; line-height: 1.5; }
+.rule .pi { margin-top: 0.6em; font-size: 0.9rem; }
+.rule .ok { color: #16a34a; }
+.rule .no { color: #dc2626; }
+.link {
+  background: none;
+  border: none;
+  padding: 4px 0 0;
+  color: var(--primary-color, #3b82f6);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  border-top: 1px solid #f1f5f9;
+  margin-top: 8px;
+  padding-top: 8px;
+  color: #475569;
+}
