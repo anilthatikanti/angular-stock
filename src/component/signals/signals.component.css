@@ -40,13 +40,13 @@
 
 .bt-form {
   display: grid;
-  grid-template-columns: minmax(220px, 2fr) repeat(3, minmax(130px, 1fr)) auto auto;
+  grid-template-columns: minmax(300px, 3fr) minmax(150px, 1.2fr) minmax(110px, 1fr) minmax(110px, 1fr) auto auto;
   gap: 10px;
   align-items: end;
 }
 .field { display: flex; flex-direction: column; gap: 4px; }
 .field > label { font-size: 12px; font-weight: 500; color: #475569; }
-.checkbox-field { flex-direction: row; align-items: center; gap: 6px; padding-bottom: 6px; }
+.checkbox-field { flex-direction: row; align-items: center; gap: 6px; height: 32px; }
 
 .totals {
   display: grid;
@@ -82,7 +82,38 @@
 :host ::ng-deep .signals-tabs .p-tabview-panels { padding: 12px 0 0; background: transparent; }
 :host ::ng-deep .signals-tabs .p-tabview-nav { background: transparent; }
 :host ::ng-deep .signals-tabs .p-tabview-nav li .p-tabview-nav-link { background: transparent; padding: 10px 14px; }
+/* One control height (32px) for chips, dropdowns, inputs and buttons in the form rows.
+   (PrimeNG defaults + the app's global .p-inputtext padding gave 40px / 23px / 39px.) */
 :host ::ng-deep .p-chips, :host ::ng-deep .p-chips-multiple-container { width: 100%; }
+:host ::ng-deep .p-chips-multiple-container {
+  min-height: 32px;
+  padding: 2px 6px;
+  gap: 4px;
+  align-items: center;
+  font-size: 12px;
+}
+:host ::ng-deep .p-chips .p-chips-token {
+  padding: 2px 8px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+}
+:host ::ng-deep .p-chips .p-chips-token .p-chips-token-icon { width: 10px; height: 10px; margin-left: 4px; }
+:host ::ng-deep .p-chips .p-chips-input-token { padding: 0; flex: 1 1 60px; min-width: 60px; }
+:host ::ng-deep .p-chips .p-chips-input-token input { font-size: 12px; padding: 0 2px; width: 100%; }
+:host ::ng-deep .bt-form .p-dropdown,
+:host ::ng-deep .toolbar .p-dropdown {
+  height: 32px;
+  align-items: center;
+}
+:host ::ng-deep .bt-form .p-dropdown .p-dropdown-label,
+:host ::ng-deep .toolbar .p-dropdown .p-dropdown-label {
+  font-size: 12px;
+  padding: 0 8px;
+}
+.toolbar input[pInputText] { height: 32px; padding: 0 8px; font-size: 12px; }
+:host ::ng-deep .bt-form .p-button,
+:host ::ng-deep .toolbar .p-button { height: 32px; }
 
 @media (max-width: 767px) {
   .bt-form { grid-template-columns: 1fr 1fr; }

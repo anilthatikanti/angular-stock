@@ -58,7 +58,7 @@
     @for (r of requiredRules; track r.rule) {
     <div class="rule">
       <i class="pi" [class.pi-check-circle]="r.passed" [class.pi-times-circle]="!r.passed" [class.ok]="r.passed" [class.no]="!r.passed"></i>
-      <span><b>{{ r.rule }}</b> <span class="muted">– {{ r.detail }}</span></span>
+      <span><b>{{ r.rule }}</b><span class="muted">&nbsp;– {{ r.detail }}</span></span>
     </div>
     }
     @if (showAllRules) {
@@ -66,7 +66,7 @@
     @for (r of confirmations; track r.rule) {
     <div class="rule">
       <i class="pi" [class.pi-check-circle]="r.passed" [class.pi-times-circle]="!r.passed" [class.ok]="r.passed" [class.no]="!r.passed"></i>
-      <span>{{ r.rule }} <span class="muted">– {{ r.detail }}</span></span>
+      <span>{{ r.rule }}<span class="muted">&nbsp;– {{ r.detail }}</span></span>
     </div>
     }
     }
