@@ -37,9 +37,11 @@
       <div class="toolbar flex flex-wrap gap-2 align-items-center mb-3">
         <p-dropdown [options]="strategyOptions" [(ngModel)]="filterStrategy" (onChange)="loadSignals()"
           optionLabel="label" optionValue="value" styleClass="w-12rem" />
-        <input pInputText type="text" placeholder="Symbol, e.g. TCS" [(ngModel)]="filterSymbol"
-          (keyup.enter)="loadSignals()" class="w-10rem" />
-        <p-button icon="pi pi-search" size="small" [text]="true" (onClick)="loadSignals()" ariaLabel="Filter" />
+        <app-stock-picker class="picker-single" [multiple]="false" placeholder="All stocks (search to filter)"
+          [(symbol)]="filterSymbol" (symbolChange)="loadSignals()" />
+        @if (filterSymbol) {
+        <p-button icon="pi pi-times" size="small" [text]="true" (onClick)="filterSymbol = ''; loadSignals()" ariaLabel="Clear stock filter" pTooltip="Show all stocks" />
+        }
         <span class="muted text-sm ml-auto">{{ signals.length }} signal(s)</span>
       </div>
 
@@ -67,11 +69,11 @@
     <p-tabPanel header="Analyze">
       <p class="muted text-sm mb-3">Check one stock on its latest candle right now. Nothing is stored and no alert is sent.</p>
       <div class="toolbar flex flex-wrap gap-2 align-items-center mb-3">
-        <input pInputText type="text" placeholder="Symbol, e.g. RELIANCE" [(ngModel)]="analyzeSymbol"
-          (keyup.enter)="analyze()" class="w-12rem" />
+        <app-stock-picker class="picker-single" [multiple]="false" placeholder="Search stock, e.g. Reliance"
+          [(symbol)]="analyzeSymbol" />
         <p-dropdown [options]="intervalOptions" [(ngModel)]="analyzeInterval" optionLabel="label" optionValue="value" styleClass="w-9rem" />
         <p-button label="Analyze" icon="pi pi-search" size="small" [loading]="analyzing"
-          [disabled]="!analyzeSymbol.trim()" (onClick)="analyze()" />
+          [disabled]="!analyzeSymbol" (onClick)="analyze()" />
       </div>
       @if (analyzeError) {
       <div class="notice error"><i class="pi pi-exclamation-triangle"></i> {{ analyzeError }}</div>
@@ -101,7 +103,7 @@
       <div class="bt-form">
         <div class="field">
           <label>Stocks</label>
-          <p-chips [(ngModel)]="btSymbols" (onAdd)="normalizeBtSymbols()" separator="," placeholder="Type and press Enter" styleClass="w-full" />
+          <app-stock-picker [(symbols)]="btSymbols" placeholder="Search and add stocks" />
         </div>
         <div class="field">
           <label>Strategy</label>
@@ -163,7 +165,7 @@
           <tr>
             <td><p-button type="button" [pRowToggler]="r" [text]="true" [rounded]="true" size="small"
                 [icon]="expanded ? 'pi pi-chevron-down' : 'pi pi-chevron-right'" ariaLabel="Details" /></td>
-            <td><b>{{ shortName(r.symbol) }}</b> <span class="muted text-xs">{{ r.bars }} candles</span></td>
+            <td><b>{{ shortName(r.symbol) }}</b><span class="muted text-xs">&nbsp; {{ r.bars }} candles</span></td>
             <td class="num">{{ r.summary.trades }}</td>
             <td class="num">{{ r.summary.winRate ?? '–' }}</td>
             <td class="num" [class.text-red-600]="(r.summary.avgR ?? 0) < 0" [class.text-green-600]="(r.summary.avgR ?? 0) > 0">{{ r.summary.avgR ?? '–' }}</td>
@@ -223,11 +225,11 @@
     <p-tabPanel header="Scanner">
       <p class="muted text-sm mb-3">
         Stocks the scanner checks automatically while NSE is open. New signals are stored here and sent to WhatsApp.
-        Bare NSE tickers get ".NS" added (TCS → TCS.NS).
+        Search by company name or symbol to add a stock; click × on a stock to remove it, then save.
       </p>
       <div class="field mb-3">
         <label>Watchlist ({{ watchlist.length }})</label>
-        <p-chips [(ngModel)]="watchlist" separator="," placeholder="Add a stock and press Enter" styleClass="w-full" />
+        <app-stock-picker [(symbols)]="watchlist" placeholder="Search and add stocks" />
       </div>
       <p-button label="Save watchlist" icon="pi pi-save" size="small" [loading]="watchlistSaving" (onClick)="saveWatchlist()" />
 

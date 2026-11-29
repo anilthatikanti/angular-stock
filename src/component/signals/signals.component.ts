@@ -6,8 +6,6 @@ import { TabViewModule } from 'primeng/tabview';
 import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
 import { DropdownModule } from 'primeng/dropdown';
-import { ChipsModule } from 'primeng/chips';
-import { InputTextModule } from 'primeng/inputtext';
 import { TableModule } from 'primeng/table';
 import { DialogModule } from 'primeng/dialog';
 import { CheckboxModule } from 'primeng/checkbox';
@@ -24,24 +22,18 @@ import {
 } from '../../shared/interface/signals.interface';
 import { SignalCardComponent, STRATEGY_LABELS } from './signal-card/signal-card.component';
 import { SignalChartComponent } from './signal-chart/signal-chart.component';
+import { StockPickerComponent } from './stock-picker/stock-picker.component';
 
 type Option<T> = { label: string; value: T };
-
-/** Adds ".NS" when the user types a bare NSE ticker like "tcs". */
-export function toYahooSymbol(raw: string): string {
-  const s = raw.trim().toUpperCase();
-  if (!s) return s;
-  return /[.^=]/.test(s) ? s : `${s}.NS`;
-}
 
 @Component({
   selector: 'app-signals',
   standalone: true,
   imports: [
     CommonModule, DecimalPipe, FormsModule,
-    TabViewModule, ButtonModule, TagModule, DropdownModule, ChipsModule, InputTextModule,
+    TabViewModule, ButtonModule, TagModule, DropdownModule,
     TableModule, DialogModule, CheckboxModule, ProgressSpinnerModule, TooltipModule,
-    SignalCardComponent, SignalChartComponent,
+    SignalCardComponent, SignalChartComponent, StockPickerComponent,
   ],
   templateUrl: './signals.component.html',
   styleUrl: './signals.component.css',
@@ -149,7 +141,7 @@ export class SignalsComponent implements OnInit {
     try {
       this.signals = await this.api.list({
         strategy: this.filterStrategy || undefined,
-        symbol: this.filterSymbol ? toYahooSymbol(this.filterSymbol) : undefined,
+        symbol: this.filterSymbol || undefined,
         limit: 200,
       });
     } catch (err) {
@@ -209,7 +201,7 @@ export class SignalsComponent implements OnInit {
   }
 
   async analyze() {
-    const symbol = toYahooSymbol(this.analyzeSymbol);
+    const symbol = this.analyzeSymbol; // picked from the stock search
     if (!symbol) return;
     this.analyzing = true;
     this.analyzeError = '';
@@ -224,12 +216,7 @@ export class SignalsComponent implements OnInit {
     }
   }
 
-  normalizeBtSymbols() {
-    this.btSymbols = [...new Set(this.btSymbols.map(toYahooSymbol).filter(Boolean))];
-  }
-
   async runBacktest() {
-    this.normalizeBtSymbols();
     if (!this.btSymbols.length) return;
     this.backtesting = true;
     this.btError = '';
@@ -266,7 +253,6 @@ export class SignalsComponent implements OnInit {
   }
 
   async saveWatchlist() {
-    this.watchlist = [...new Set(this.watchlist.map(toYahooSymbol).filter(Boolean))];
     this.watchlistSaving = true;
     try {
       this.watchlist = await this.api.setWatchlist(this.watchlist);

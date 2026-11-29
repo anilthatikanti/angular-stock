@@ -1,0 +1,37 @@
+<p-autoComplete
+  [(ngModel)]="value"
+  (ngModelChange)="onChange()"
+  [suggestions]="suggestions"
+  (completeMethod)="search($event)"
+  [multiple]="multiple"
+  [completeOnFocus]="true"
+  [forceSelection]="!multiple"
+  [delay]="400"
+  [minLength]="0"
+  optionLabel="name"
+  dataKey="symbol"
+  [placeholder]="placeholder"
+  [showEmptyMessage]="true"
+  [emptyMessage]="searching ? 'Searching…' : searchFailed ? 'Search failed, try again' : 'No stocks found'"
+  scrollHeight="280px"
+  appendTo="body"
+  styleClass="stock-picker w-full"
+  panelStyleClass="stock-picker-panel"
+>
+  <ng-template let-stock pTemplate="item">
+    <div class="sp-item">
+      <div class="sp-main">
+        <span class="sp-name">{{ stock.name }}</span>
+        <span class="sp-symbol">{{ shortName(stock.symbol) }}
+          @if (exchangeOf(stock.symbol)) { · {{ exchangeOf(stock.symbol) }} }
+        </span>
+      </div>
+      @if (stock.price) {
+      <span class="sp-price">{{ isIndian(stock.symbol) ? '₹' : '' }}{{ stock.price | number: '1.2-2' }}</span>
+      }
+    </div>
+  </ng-template>
+  <ng-template let-stock pTemplate="selectedItem">
+    <span class="sp-chip" [pTooltip]="stock.name + ' (' + stock.symbol + ')'" tooltipPosition="top">{{ shortName(stock.symbol) }}</span>
+  </ng-template>
+</p-autoComplete>

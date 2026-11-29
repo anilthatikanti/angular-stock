@@ -179,3 +179,11 @@ p {
 .page-back:hover {
   background: #e2e8f0;
 }
+
+/* ---------- Stock search results (signals page stock picker; panel is appended to body) ---------- */
+.stock-picker-panel .p-autocomplete-item { padding: 6px 10px; }
+.stock-picker-panel .sp-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
+.stock-picker-panel .sp-main { display: flex; flex-direction: column; min-width: 0; }
+.stock-picker-panel .sp-name { font-size: 13px; font-weight: 500; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stock-picker-panel .sp-symbol { font-size: 11px; color: #64748b; }
+.stock-picker-panel .sp-price { font-size: 12px; color: #334155; white-space: nowrap; }

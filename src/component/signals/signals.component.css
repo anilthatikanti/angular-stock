@@ -119,3 +119,7 @@
   .bt-form { grid-template-columns: 1fr 1fr; }
   .bt-form .field:first-child { grid-column: 1 / -1; }
 }
+
+/* Single-select stock search in the Signals filter and Analyze rows */
+.picker-single { width: 16rem; max-width: 100%; }
+@media (max-width: 767px) { .picker-single { width: 100%; } }
