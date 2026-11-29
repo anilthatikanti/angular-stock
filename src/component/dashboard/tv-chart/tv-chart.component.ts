@@ -20,7 +20,7 @@ import { firstValueFrom } from 'rxjs';
 import { HistoryData } from '../../../shared/interface/response.interface';
 import { MessageService } from 'primeng/api';
 import { HttpClient } from '@angular/common/http';
-import { SERVER_URL } from '../../../environments/environment';
+import { TRADING_URL } from '../../../environments/environment';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { DropdownModule } from 'primeng/dropdown';
 import { FormsModule } from '@angular/forms';
@@ -404,7 +404,7 @@ export class TvChartComponent implements AfterViewInit, OnDestroy, OnChanges {
       return; // chart not created yet; initializeChart() loads it once ready
     }
 
-    const url = `${SERVER_URL}/stocks/history?symbol=${encodeURIComponent(stock.symbol)}&interval=${this.interval.code}&period=${this.timePeriod.code}`;
+    const url = `${TRADING_URL}/stocks/history?symbol=${encodeURIComponent(stock.symbol)}&interval=${this.interval.code}&period=${this.timePeriod.code}`;
     // The chart is asked to load from several places at start-up (chart ready, stock
     // selected); don't send the same history request again while one is in flight.
     if (url === this.historyRequestInFlight) return;

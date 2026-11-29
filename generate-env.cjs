@@ -21,6 +21,7 @@ const envFile = `export const environment = {
 
   export const WEB_APP_URL = '${process.env.WEB_APP_URL}';
 export const SERVER_URL = '${process.env.SERVER_URL}';
+export const TRADING_URL = '${process.env.TRADING_URL || process.env.SERVER_URL}';
 export const WEB_SOCKET = '${process.env.WEB_SOCKET}';
 `;
 

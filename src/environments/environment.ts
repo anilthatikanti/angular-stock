@@ -16,5 +16,9 @@ export const environment = {
 // export const SERVER_URL = 'http://localhost:3000';
 // export const WEB_SOCKET = 'wss://localhost:3000';
 export const WEB_APP_URL = 'https://angular-stock.netlify.app';
+// Auth and file storage (node-mongoose-server).
 export const SERVER_URL = 'https://node-mongoose-server.onrender.com';
+// Stocks, watchlists and live prices (trading-signal-server).
+// Still the old server until trading-signal-server is deployed: then set both to its URL.
+export const TRADING_URL = 'https://node-mongoose-server.onrender.com';
 export const WEB_SOCKET = 'wss://node-mongoose-server.onrender.com';

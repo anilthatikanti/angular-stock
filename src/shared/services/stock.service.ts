@@ -13,7 +13,7 @@ import {
 import { firstValueFrom, ReplaySubject, Subject } from 'rxjs';
 // import { IWatchList } from '../interface/watchList.interface';
 import { Auth } from '@angular/fire/auth';
-import { WEB_SOCKET, SERVER_URL } from '../../environments/environment';
+import { WEB_SOCKET, TRADING_URL } from '../../environments/environment';
 
 @Injectable({
   providedIn: 'root',
@@ -45,7 +45,7 @@ export class StockService {
   async loadNifty50Tokens(): Promise<void> {
     try {
       const data = await firstValueFrom(
-        this.http.get<ApiResponse>(`${SERVER_URL}/stocks/nifty50`)
+        this.http.get<ApiResponse>(`${TRADING_URL}/stocks/nifty50`)
       );
       if (data.status) {
         this.nifty50Data = data.payload;
@@ -146,7 +146,7 @@ export class StockService {
   async searchStocks(query: string): Promise<IStockData[]> {
     const res = await firstValueFrom(
       this.http.get<any>(
-        `${SERVER_URL}/stocks/search?q=${encodeURIComponent(query)}`
+        `${TRADING_URL}/stocks/search?q=${encodeURIComponent(query)}`
       )
     );
     const quotes: any[] = res?.payload?.quotes ?? [];
@@ -218,7 +218,7 @@ export class StockService {
   async getWatchListData() {
     if (this.watchListData.length) return this.watchListData;
     let data = await firstValueFrom(
-      this.http.get<ApiWatchListResponse>(`${SERVER_URL}/stocks/get-watchlist`)
+      this.http.get<ApiWatchListResponse>(`${TRADING_URL}/stocks/get-watchlist`)
     );
     if (data.status) {
       this.watchListData = data.payload;
@@ -248,7 +248,7 @@ export class StockService {
   async deleteWatchListItem(watchListId: string, stockSymbol: string) {
     let res = await firstValueFrom(
       this.http.patch<ApiWatchListResponse>(
-        `${SERVER_URL}/stocks/del-stock-watchlist`,
+        `${TRADING_URL}/stocks/del-stock-watchlist`,
         {
           watchListId,
           stockSymbol,
@@ -261,7 +261,7 @@ export class StockService {
   async updateWatchListName(watchListId: string, name: string) {
     let res = await firstValueFrom(
       this.http.patch<ApiWatchListResponse>(
-        `${SERVER_URL}/stocks/update-watchlistName`,
+        `${TRADING_URL}/stocks/update-watchlistName`,
         {
           watchListId,
           name,
@@ -277,7 +277,7 @@ export class StockService {
   ) {
     let res = await firstValueFrom(
       this.http.patch<ApiWatchListResponse>(
-        `${SERVER_URL}/stocks/add-stock-watchlist`,
+        `${TRADING_URL}/stocks/add-stock-watchlist`,
         {
           watchListId,
           stockSymbol: stockItem.symbol,
@@ -290,7 +290,7 @@ export class StockService {
 
   async createWatchList(name: string) {
     let res = await firstValueFrom(
-      this.http.post<any>(`${SERVER_URL}/stocks/create-watchList`, {
+      this.http.post<any>(`${TRADING_URL}/stocks/create-watchList`, {
         name,
       })
     );
@@ -300,7 +300,7 @@ export class StockService {
   async deleteWatchList(watchListId: string) {
     let res = await firstValueFrom(
       this.http.delete<ApiWatchListResponse>(
-        `${SERVER_URL}/stocks/delete-watchList`,
+        `${TRADING_URL}/stocks/delete-watchList`,
         {
           body: { watchListId },
         }

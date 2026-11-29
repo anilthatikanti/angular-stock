@@ -15,5 +15,6 @@ export const environment = {
 };
 
 export const WEB_APP_URL = 'http://localhost:4200';
-export const SERVER_URL = 'http://localhost:3000';
-export const WEB_SOCKET = 'ws://localhost:3000';
+export const SERVER_URL = 'http://localhost:3000'; // node-mongoose-server: auth, files
+export const TRADING_URL = 'http://localhost:4100'; // trading-signal-server: stocks
+export const WEB_SOCKET = 'ws://localhost:4100'; // trading-signal-server: live prices
