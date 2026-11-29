@@ -28,6 +28,11 @@
     <span class="muted">Last scan {{ ls.startedAt | date: 'd MMM, HH:mm' }} · {{ ls.newSignals.length }} new · {{ ls.errors.length }} errors</span>
     }
     <span class="muted">WhatsApp: {{ status.whatsappProvider }}</span>
+    @if (aiStatus; as ai) {
+    <span [class.muted]="ai.available" [class.text-orange-600]="!ai.available" [pTooltip]="ai.problem || ''">
+      <i class="pi pi-sparkles"></i> AI: {{ ai.available ? ai.model + ' ready' : 'unavailable (rule reviews only)' }}
+    </span>
+    }
   </div>
   }
 
@@ -59,7 +64,8 @@
       } @else {
       <div class="cards">
         @for (s of signals; track s.key) {
-        <app-signal-card [signal]="s" (showChart)="openChart($event)" />
+        <app-signal-card [signal]="s" (showChart)="openChart($event)"
+          [reviewing]="reviewing.has(s.key)" (reviewRequested)="reviewSignal($event, true)" />
         }
       </div>
       }
@@ -81,7 +87,8 @@
       @if (analyzeResult.signals.length) {
       <div class="cards">
         @for (s of analyzeResult.signals; track s.strategy + s.side) {
-        <app-signal-card [signal]="s" (showChart)="openChart($event)" />
+        <app-signal-card [signal]="s" (showChart)="openChart($event)"
+          [reviewing]="reviewing.has(s.key)" (reviewRequested)="reviewSignal($event, false)" />
         }
       </div>
       } @else {

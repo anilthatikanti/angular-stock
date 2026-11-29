@@ -13,6 +13,7 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TooltipModule } from 'primeng/tooltip';
 import { SignalsService } from '../../shared/services/signals.service';
 import {
+  IAiStatus,
   IBacktestResult,
   IScannerStatus,
   ISignal,
@@ -44,6 +45,8 @@ export class SignalsComponent implements OnInit {
 
   // status / scanner
   status?: IScannerStatus;
+  aiStatus?: IAiStatus;
+  reviewing = new Set<string>(); // signal keys being validated
   statusError = '';
   scanning = false;
   testingWhatsApp = false;
@@ -93,6 +96,7 @@ export class SignalsComponent implements OnInit {
   ngOnInit() {
     this.loadStrategies();
     this.loadStatus();
+    this.loadAiStatus();
     this.loadSignals();
     this.loadWatchlist();
   }
@@ -132,6 +136,38 @@ export class SignalsComponent implements OnInit {
       this.statusError = '';
     } catch (err) {
       this.statusError = SignalsService.errorText(err);
+    }
+  }
+
+  async loadAiStatus() {
+    try {
+      this.aiStatus = await this.api.aiStatus();
+    } catch {
+      this.aiStatus = undefined;
+    }
+  }
+
+  /**
+   * Validate one signal. Stored signals are reviewed by key (result saved on the server);
+   * fresh Analyze results are re-analyzed with review=1 (nothing stored).
+   */
+  async reviewSignal(e: { signal: ISignal; force: boolean }, stored: boolean) {
+    const s = e.signal;
+    this.reviewing.add(s.key);
+    try {
+      if (stored) {
+        s.aiReview = await this.api.review(s.key, e.force);
+      } else {
+        const r = await this.api.analyze(s.symbol, s.interval, true);
+        this.analyzeResult = { symbol: r.symbol, signals: r.signals };
+      }
+      if (s.aiReview?.source === 'rules') {
+        this.toast.add({ severity: 'warn', summary: 'AI unavailable: rule-based review shown', detail: this.aiStatus?.problem || s.aiReview.summary });
+      }
+    } catch (err) {
+      this.fail('Validation failed', err);
+    } finally {
+      this.reviewing.delete(s.key);
     }
   }
 

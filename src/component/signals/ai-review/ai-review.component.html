@@ -1,0 +1,64 @@
+<section class="ai-review">
+  @if (!review) {
+  <div class="flex align-items-center justify-content-between gap-2">
+    <span class="muted text-sm"><i class="pi pi-sparkles mr-1"></i>Not validated yet</span>
+    <p-button label="Validate with AI" icon="pi pi-sparkles" size="small" [outlined]="true" [loading]="loading"
+      [disabled]="!canRun" (onClick)="run.emit(false)" />
+  </div>
+  @if (loading) {
+  <p class="muted text-xs mt-1">The local model is reading the evidence; this can take 10–60 seconds.</p>
+  }
+  } @else {
+  <div class="head">
+    <div class="flex align-items-center gap-2 flex-wrap">
+      <p-tag [value]="review.verdict" [severity]="severity(review.verdict)" [pTooltip]="verdictText[review.verdict]" />
+      <span class="title">{{ review.source === 'ai' ? 'AI review' : 'Rule review' }}</span>
+      @if (review.confidence) { <span class="muted text-xs">{{ review.confidence }} confidence</span> }
+      @if (review.overridden) {
+      <span class="muted text-xs" pTooltip="The AI said {{ review.aiVerdict }}, but a check failed, so the stricter rule verdict is used.">
+        (AI said {{ review.aiVerdict }}, checks overruled)
+      </span>
+      }
+    </div>
+    <p-button icon="pi pi-refresh" [text]="true" [rounded]="true" size="small" [loading]="loading" [disabled]="!canRun"
+      pTooltip="Run the review again" ariaLabel="Run the review again" (onClick)="run.emit(true)" />
+  </div>
+
+  <p class="summary">{{ review.summary }}</p>
+
+  @if (flagged.length) {
+  <div class="checks">
+    @for (c of flagged; track c.id) {
+    <div class="check"><i class="pi" [ngClass]="icon(c.status)"></i><span><b>{{ c.label }}</b><span class="muted">&nbsp;– {{ c.detail }}</span></span></div>
+    }
+  </div>
+  }
+
+  @if (review.keyRisks.length && review.source === 'ai') {
+  <div class="block"><span class="label">Risks</span>
+    <ul>@for (r of review.keyRisks; track $index) { <li>{{ r }}</li> }</ul>
+  </div>
+  }
+  @if (review.whatToWatch.length) {
+  <div class="block"><span class="label">What to watch</span>
+    <ul>@for (w of review.whatToWatch; track $index) { <li>{{ w }}</li> }</ul>
+  </div>
+  }
+
+  <button type="button" class="link" (click)="showDetails = !showDetails">
+    {{ showDetails ? 'Hide details' : 'Explanation and all ' + review.checks.length + ' checks' }}
+  </button>
+  @if (showDetails) {
+  @if (review.explanation) { <p class="explanation">{{ review.explanation }}</p> }
+  <div class="checks">
+    @for (c of passed; track c.id) {
+    <div class="check"><i class="pi" [ngClass]="icon(c.status)"></i><span><b>{{ c.label }}</b><span class="muted">&nbsp;– {{ c.detail }}</span></span></div>
+    }
+  </div>
+  <p class="muted text-xs mt-2">
+    {{ review.source === 'ai' ? 'Model ' + review.model + (review.ms ? ' · ' + (review.ms / 1000 | number: '1.0-0') + 's' : '') + ' · ' : '' }}
+    rules said {{ review.ruleVerdict }} · checks computed by the engine, not the AI · {{ review.createdAt | date: 'd MMM, HH:mm' }}
+  </p>
+  }
+  }
+</section>

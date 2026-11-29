@@ -3,6 +3,8 @@ import { Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { TRADING_URL } from '../../environments/environment';
 import {
+  IAiReview,
+  IAiStatus,
   IBacktestRequest,
   IBacktestResult,
   IScanReport,
@@ -39,13 +41,25 @@ export class SignalsService {
     return firstValueFrom(this.http.get<ISignal[]>(this.base, { params }));
   }
 
-  analyze(symbol: string, interval: SignalInterval): Promise<{ symbol: string; interval: SignalInterval; signals: ISignal[] }> {
+  analyze(symbol: string, interval: SignalInterval, review = false): Promise<{ symbol: string; interval: SignalInterval; signals: ISignal[] }> {
+    const params: Record<string, string> = { interval };
+    if (review) params['review'] = '1';
     return firstValueFrom(
       this.http.get<{ symbol: string; interval: SignalInterval; signals: ISignal[] }>(
         `${this.base}/analyze/${encodeURIComponent(symbol)}`,
-        { params: { interval } }
+        { params }
       )
     );
+  }
+
+  /** Is the local AI (Ollama) reachable with its model pulled? */
+  aiStatus(): Promise<IAiStatus> {
+    return firstValueFrom(this.http.get<IAiStatus>(`${this.base}/ai/status`));
+  }
+
+  /** Validate a stored signal with the AI (cached on the server unless force). */
+  review(key: string, force = false): Promise<IAiReview> {
+    return firstValueFrom(this.http.post<IAiReview>(`${this.base}/review`, { key, force }));
   }
 
   async backtest(req: IBacktestRequest): Promise<IBacktestResult[]> {

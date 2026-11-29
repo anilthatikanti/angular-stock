@@ -4,6 +4,7 @@ import { TagModule } from 'primeng/tag';
 import { ButtonModule } from 'primeng/button';
 import { TooltipModule } from 'primeng/tooltip';
 import { ISignal } from '../../../shared/interface/signals.interface';
+import { AiReviewComponent } from '../ai-review/ai-review.component';
 
 export const STRATEGY_LABELS: Record<string, string> = {
   sweep_fvg: 'Sweep + FVG',
@@ -15,13 +16,17 @@ export const STRATEGY_LABELS: Record<string, string> = {
 @Component({
   selector: 'app-signal-card',
   standalone: true,
-  imports: [CommonModule, DecimalPipe, TagModule, ButtonModule, TooltipModule],
+  imports: [CommonModule, DecimalPipe, TagModule, ButtonModule, TooltipModule, AiReviewComponent],
   templateUrl: './signal-card.component.html',
   styleUrl: './signal-card.component.css',
 })
 export class SignalCardComponent {
   @Input({ required: true }) signal!: ISignal;
   @Output() showChart = new EventEmitter<ISignal>();
+  /** Validation: the parent calls the API and updates signal.aiReview. */
+  @Input() reviewing = false;
+  @Input() canReview = true;
+  @Output() reviewRequested = new EventEmitter<{ signal: ISignal; force: boolean }>();
 
   showAllRules = false;
   labels = STRATEGY_LABELS;

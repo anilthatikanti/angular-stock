@@ -46,11 +46,53 @@ export interface INotifyResult {
   error?: string;
 }
 
+export type ReviewVerdict = 'TAKE' | 'WAIT' | 'SKIP';
+
+/** One deterministic check computed by the server (never by the AI). */
+export interface IReviewCheck {
+  id: string;
+  label: string;
+  status: 'pass' | 'warn' | 'fail';
+  detail: string;
+}
+
+/** AI validation of a signal (local Ollama), or the rule-based fallback. */
+export interface IAiReview {
+  source: 'ai' | 'rules';
+  verdict: ReviewVerdict;          // final = stricter of AI and rules
+  aiVerdict?: ReviewVerdict;
+  ruleVerdict: ReviewVerdict;
+  overridden?: boolean;            // AI was looser than the checks allow
+  confidence: 'low' | 'medium' | 'high' | null;
+  summary: string;
+  explanation: string | null;
+  keyRisks: string[];
+  whatToWatch: string[];
+  checks: IReviewCheck[];
+  model: string | null;
+  ms?: number;
+  promptVersion: string;
+  createdAt: string;
+}
+
+export interface IAiStatus {
+  available: boolean;
+  reachable: boolean;
+  url: string;
+  model: string;
+  models: string[];
+  problem: string | null;
+  reviewNewSignals: boolean;
+  skipAlertsOnSkip: boolean;
+}
+
 export interface ISignal {
   key: string;
   symbol: string;
   interval: SignalInterval;
   strategy: StrategyName;
+  strategyVersion?: string;
+  aiReview?: IAiReview;
   side: Side;
   candleTime: string;
   candleClosed?: boolean;
