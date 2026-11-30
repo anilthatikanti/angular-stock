@@ -47,7 +47,10 @@
         @if (filterSymbol) {
         <p-button icon="pi pi-times" size="small" [text]="true" (onClick)="filterSymbol = ''; loadSignals()" ariaLabel="Clear stock filter" pTooltip="Show all stocks" />
         }
-        <span class="muted text-sm ml-auto">{{ signals.length }} signal(s)</span>
+        <span class="muted text-sm ml-auto">{{ visibleSignals.length }} signal(s)</span>
+        @if (skippedCount) {
+        <p-button [label]="(showSkipped ? 'Hide' : 'Show') + ' skipped (' + skippedCount + ')'" size="small" [text]="true" (onClick)="showSkipped = !showSkipped" />
+        }
       </div>
 
       @if (loadingSignals) {
@@ -58,12 +61,18 @@
       <div class="empty">
         <i class="pi pi-inbox"></i>
         <p>No signals yet.</p>
-        <p class="muted text-sm">The scanner checks your watchlist every {{ status?.scanner?.everyMin || 15 }} minutes while NSE is open.
+        <p class="muted text-sm">The scanner checks your watchlist every {{ status?.scanner?.everyMin || 15 }} minutes{{ status?.scanner?.outsideMarket ? ', day and night' : ' while NSE is open' }}.
           Press <b>Scan now</b> to check immediately.</p>
+      </div>
+      } @else if (!visibleSignals.length) {
+      <div class="empty">
+        <i class="pi pi-inbox"></i>
+        <p>No signals to trade or watch.</p>
+        <p class="muted text-sm">The AI skipped all {{ skippedCount }} setup(s) found so far. Add more stocks in the <b>Scanner</b> tab to check more of the market.</p>
       </div>
       } @else {
       <div class="cards">
-        @for (s of signals; track s.key) {
+        @for (s of visibleSignals; track s.key) {
         <app-signal-card [signal]="s" (showChart)="openChart($event)"
           [reviewing]="reviewing.has(s.key)" (reviewRequested)="reviewSignal($event, true)" />
         }
@@ -245,7 +254,7 @@
     <!-- ================= SCANNER ================= -->
     <p-tabPanel header="Scanner">
       <p class="muted text-sm mb-3">
-        Stocks the scanner checks automatically while NSE is open. New signals are stored here and sent to WhatsApp.
+        Stocks the scanner checks automatically. New signals are stored and judged by the AI; only a TAKE on the newest candle is sent to WhatsApp.
         Search by company name or symbol to add a stock; click × on a stock to remove it, then save.
       </p>
       <div class="field mb-3">
@@ -258,7 +267,7 @@
       <div class="settings mt-4">
         <div><span class="label">Strategies</span><span>{{ status.scanner.strategies.map(labelOf).join(', ') }}</span></div>
         <div><span class="label">Candles</span><span>{{ status.scanner.interval }}</span></div>
-        <div><span class="label">Runs every</span><span>{{ status.scanner.everyMin }} min (NSE hours)</span></div>
+        <div><span class="label">Runs every</span><span>{{ status.scanner.everyMin }} min ({{ status.scanner.outsideMarket ? 'all day, every day' : 'NSE hours only' }})</span></div>
         <div><span class="label">WhatsApp</span><span>{{ status.whatsappProvider }}</span></div>
       </div>
       <p class="muted text-xs mt-2">Strategies, interval and WhatsApp settings are set in the trading server's .env.</p>

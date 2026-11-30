@@ -59,6 +59,7 @@ export class SignalsComponent implements OnInit, OnDestroy {
   signalsError = '';
   filterStrategy: StrategyName | null = null;
   filterSymbol = '';
+  showSkipped = false; // setups the AI turned down stay stored (scorecard) but are hidden
   strategyOptions: Option<StrategyName | null>[] = [{ label: 'All strategies', value: null }];
 
   // analyze
@@ -145,6 +146,18 @@ export class SignalsComponent implements OnInit, OnDestroy {
     }
   }
 
+  private isSkipped(s: ISignal): boolean {
+    return this.isJudged(s) && s.aiReview?.verdict === 'SKIP';
+  }
+
+  get visibleSignals(): ISignal[] {
+    return this.showSkipped ? this.signals : this.signals.filter((s) => !this.isSkipped(s));
+  }
+
+  get skippedCount(): number {
+    return this.signals.filter((s) => this.isSkipped(s)).length;
+  }
+
   private isJudged(s: ISignal): boolean {
     return s.aiReview?.source === 'ai';
   }
@@ -229,7 +242,7 @@ export class SignalsComponent implements OnInit, OnDestroy {
       this.signals = await this.api.list({
         strategy: this.filterStrategy || undefined,
         symbol: this.filterSymbol || undefined,
-        limit: 200,
+        limit: 1000, // skipped ones are hidden, so load enough to fill the list
       });
     } catch (err) {
       this.signalsError = SignalsService.errorText(err);

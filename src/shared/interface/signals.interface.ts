@@ -185,7 +185,7 @@ export interface IScanReport {
 
 export interface IScannerStatus {
   nseOpen: boolean;
-  scanner: { enabled: boolean; interval: SignalInterval; everyMin: number; strategies: StrategyName[] };
+  scanner: { enabled: boolean; interval: SignalInterval; everyMin: number; outsideMarket?: boolean; strategies: StrategyName[] };
   whatsappProvider: string;
   lastScan: IScanReport | null;
 }

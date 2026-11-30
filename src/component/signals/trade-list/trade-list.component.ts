@@ -27,8 +27,8 @@ export class TradeListComponent implements OnInit, OnDestroy {
     { id: 'open', label: 'Take + watch', statuses: ['active', 'watching'] },
     { id: 'active', label: 'Take', statuses: ['active'] },
     { id: 'watching', label: 'Watch', statuses: ['watching'] },
-    { id: 'rejected', label: 'No trade', statuses: ['rejected'] },
     { id: 'done', label: 'Finished', statuses: ['closed', 'expired'] },
+    { id: 'rejected', label: 'Skipped', statuses: ['rejected'] },
   ];
 
   data?: ITradeList;
@@ -55,8 +55,8 @@ export class TradeListComponent implements OnInit, OnDestroy {
     try {
       this.data = await this.api.tradeList();
       this.error = '';
-      // Until the user picks a filter, show the first one that has entries.
-      if (!this.filterChosen) this.filter = this.filters.find((f) => this.count(f.id) > 0)?.id ?? 'open';
+      // Until the user picks a filter, show the first one that has entries (never the skipped ones).
+      if (!this.filterChosen) this.filter = this.filters.find((f) => f.id !== 'rejected' && this.count(f.id) > 0)?.id ?? 'open';
     } catch (err) {
       this.error = SignalsService.errorText(err);
     }
