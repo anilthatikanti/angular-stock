@@ -93,6 +93,11 @@
       <div class="notice error"><i class="pi pi-exclamation-triangle"></i> {{ analyzeError }}</div>
       } @else if (analyzeResult) {
       @if (analyzeResult.signals.length) {
+      <div class="today" [class.none]="!hasSetupToday">
+        {{ hasSetupToday ? 'There is a setup from today' : 'No setup today' }} for {{ shortName(analyzeResult.symbol) }} on
+        {{ analyzedInterval === '1d' ? 'daily' : analyzedInterval === '1h' ? '1-hour' : '15-minute' }} candles.
+        {{ hasSetupToday ? '' : 'The setups below are old ones, for learning and testing.' }} Other candle sizes can say something different.
+      </div>
       <div class="cards">
         @for (s of analyzeResult.signals; track s.key) {
         <app-signal-card [signal]="s" (showChart)="openChart($event)"

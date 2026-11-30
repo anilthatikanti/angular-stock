@@ -35,6 +35,17 @@ export class SignalCardComponent {
     return this.signal.symbol.replace(/\.(NS|BO)$/, '');
   }
 
+  /** Calendar days (India time) since the setup's candle; 0 = today. */
+  get ageDays(): number {
+    const day = (t: string | number) => new Date(new Date(t).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })).getTime();
+    return Math.round((day(Date.now()) - day(this.signal.candleTime)) / 86400000);
+  }
+
+  get sideText(): string {
+    const side = this.signal.side === 'BUY' ? 'LONG' : 'SHORT';
+    return this.ageDays > 0 ? 'PAST ' + side : side;
+  }
+
   get requiredRules() {
     return this.signal.rules.filter(r => r.required);
   }

@@ -1,7 +1,7 @@
-<article class="signal-card" [class.buy]="signal.side === 'BUY'" [class.sell]="signal.side === 'SELL'">
+<article class="signal-card" [class.buy]="signal.side === 'BUY'" [class.sell]="signal.side === 'SELL'" [class.past]="ageDays > 0">
   <header class="card-head">
     <div class="flex align-items-center gap-2 flex-wrap">
-      <p-tag [value]="signal.side" [severity]="signal.side === 'BUY' ? 'success' : 'danger'" />
+      <p-tag [value]="sideText" [severity]="ageDays > 0 ? 'secondary' : signal.side === 'BUY' ? 'success' : 'danger'" />
       <span class="symbol">{{ name }}</span>
       <span class="muted">{{ labels[signal.strategy] || signal.strategy }}@if (signal.strategyVersion) {<span class="text-xs"> v{{ signal.strategyVersion }}</span>} · {{ signal.interval }}</span>
       @if (signal.aiReview; as r) {
@@ -23,6 +23,9 @@
     Candle {{ signal.candleTime | date: 'd MMM y, HH:mm' }} · found {{ signal.createdAt | date: 'd MMM, HH:mm' }}
   </div>
 
+  @if (ageDays > 0) {
+  <p class="past-note">Past setup from {{ signal.candleTime | date: 'd MMM' }} ({{ ageDays }} day{{ ageDays === 1 ? '' : 's' }} ago). This is not a signal for today; the prices are from that day.</p>
+  }
   <div class="levels">
     <div class="level">
       <span class="label">Entry</span>

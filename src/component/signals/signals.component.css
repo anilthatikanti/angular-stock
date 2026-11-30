@@ -123,3 +123,6 @@
 /* Single-select stock search in the Signals filter and Analyze rows */
 .picker-single { width: 16rem; max-width: 100%; }
 @media (max-width: 767px) { .picker-single { width: 100%; } }
+
+.today { background: #eff6ff; color: #1e40af; border-radius: 8px; padding: 8px 12px; font-size: 13px; margin-bottom: 10px; }
+.today.none { background: #f1f5f9; color: #334155; }

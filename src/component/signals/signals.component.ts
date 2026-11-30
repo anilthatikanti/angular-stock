@@ -65,6 +65,7 @@ export class SignalsComponent implements OnInit {
   analyzeInterval: SignalInterval = '1d';
   analyzeLookback = 20;
   analyzedLookback = 20; // the one the shown results came from
+  analyzedInterval: SignalInterval = '1d';
   lookbackOptions: Option<number>[] = [
     { label: 'Latest candle', value: 1 },
     { label: 'Last 5 candles', value: 5 },
@@ -123,6 +124,12 @@ export class SignalsComponent implements OnInit {
   }
 
   /** Arrow function so it can be passed to Array.map in the template. */
+  /** Analyze: is any setup from today's candle(s), in India time? */
+  get hasSetupToday(): boolean {
+    const day = (t: string | number) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    return (this.analyzeResult?.signals || []).some((s) => day(s.candleTime) === day(Date.now()));
+  }
+
   labelOf = (name: string) => this.labels[name] || name;
 
   // ---------- loaders ----------
@@ -258,6 +265,7 @@ export class SignalsComponent implements OnInit {
       const lookback = this.analyzeLookback;
       const r = await this.api.analyze(symbol, this.analyzeInterval, lookback);
       this.analyzedLookback = lookback;
+      this.analyzedInterval = r.interval;
       this.analyzeResult = { symbol: r.symbol, signals: r.signals };
     } catch (err) {
       this.analyzeError = SignalsService.errorText(err);
