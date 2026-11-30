@@ -42,8 +42,20 @@ export class SignalCardComponent {
   }
 
   get sideText(): string {
-    const side = this.signal.side === 'BUY' ? 'LONG' : 'SHORT';
+    const side = this.signal.side === 'BUY' ? 'LONG (BUY)' : 'SHORT (SELL)';
     return this.ageDays > 0 ? 'PAST ' + side : side;
+  }
+
+  /** The AI's decision in plain words, or that there is none yet. */
+  get decisionText(): string {
+    const r = this.signal.aiReview;
+    const act = this.signal.side === 'BUY' ? 'BUY (long)' : 'SELL (short)';
+    if (this.reviewing) return 'The AI is deciding…';
+    if (!r || r.source !== 'ai') return `Possible ${act}, found by rules. No AI decision yet.`;
+    const past = this.ageDays > 0 ? ' (judged as of that day)' : '';
+    if (r.verdict === 'TAKE') return `AI decision: ${act}${past}.`;
+    if (r.verdict === 'WAIT') return `AI decision: WAIT, do not ${this.signal.side === 'BUY' ? 'buy' : 'short'} yet${past}.`;
+    return `AI decision: NO TRADE, it turned down this ${act} setup${past}.`;
   }
 
   get requiredRules() {

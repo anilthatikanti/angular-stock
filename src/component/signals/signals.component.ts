@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MessageService } from 'primeng/api';
@@ -40,7 +40,7 @@ type Option<T> = { label: string; value: T };
   templateUrl: './signals.component.html',
   styleUrl: './signals.component.css',
 })
-export class SignalsComponent implements OnInit {
+export class SignalsComponent implements OnInit, OnDestroy {
   labels = STRATEGY_LABELS;
   activeTab = 0;
 
@@ -103,6 +103,13 @@ export class SignalsComponent implements OnInit {
 
   constructor(private api: SignalsService, private toast: MessageService) {}
 
+  readonly autoJudgeMax = 5; // older results keep the button
+  private destroyed = false;
+
+  ngOnDestroy() {
+    this.destroyed = true;
+  }
+
   ngOnInit() {
     this.loadStrategies();
     this.loadStatus();
@@ -124,6 +131,23 @@ export class SignalsComponent implements OnInit {
   }
 
   /** Arrow function so it can be passed to Array.map in the template. */
+  /**
+   * Let the AI judge the Analyze results by itself, newest first, one at a time (the local model
+   * takes about half a minute each). Stops when a new analysis starts or the AI is offline.
+   */
+  private async autoJudge(result: { symbol: string; signals: ISignal[] }) {
+    for (const s of result.signals.slice(0, this.autoJudgeMax)) {
+      if (this.destroyed || this.analyzeResult !== result) return;
+      if (this.isJudged(s)) continue;
+      await this.reviewSignal({ signal: s, force: false }, false);
+      if (!this.isJudged(s)) return; // offline or failed: the toast explains; the button stays
+    }
+  }
+
+  private isJudged(s: ISignal): boolean {
+    return s.aiReview?.source === 'ai';
+  }
+
   /** Analyze: is any setup from today's candle(s), in India time? */
   get hasSetupToday(): boolean {
     const day = (t: string | number) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
@@ -267,6 +291,7 @@ export class SignalsComponent implements OnInit {
       this.analyzedLookback = lookback;
       this.analyzedInterval = r.interval;
       this.analyzeResult = { symbol: r.symbol, signals: r.signals };
+      void this.autoJudge(this.analyzeResult);
     } catch (err) {
       this.analyzeError = SignalsService.errorText(err);
     } finally {

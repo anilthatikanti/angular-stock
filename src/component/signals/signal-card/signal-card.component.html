@@ -8,6 +8,9 @@
       <p-tag [value]="r.source === 'ai' ? 'AI: ' + r.verdict : 'AI: PENDING'"
         [severity]="r.source !== 'ai' ? 'secondary' : r.verdict === 'TAKE' ? 'success' : r.verdict === 'WAIT' ? 'warning' : 'danger'" styleClass="text-xs" />
       }
+      @if (!signal.aiReview) {
+      <p-tag [value]="reviewing ? 'AI: deciding…' : 'AI: not decided'" severity="secondary" styleClass="text-xs" />
+      }
       @if (signal.candleClosed === false) {
       <p-tag value="candle forming" severity="warning" pTooltip="The candle had not closed when this signal fired; it can still change." />
       }
@@ -26,6 +29,7 @@
   @if (ageDays > 0) {
   <p class="past-note">Past setup from {{ signal.candleTime | date: 'd MMM' }} ({{ ageDays }} day{{ ageDays === 1 ? '' : 's' }} ago). This is not a signal for today; the prices are from that day.</p>
   }
+  <p class="decision" [class.take]="signal.aiReview?.source === 'ai' && signal.aiReview?.verdict === 'TAKE'">{{ decisionText }}</p>
   <div class="levels">
     <div class="level">
       <span class="label">Entry</span>
@@ -64,7 +68,7 @@
   }
 
   <section class="rules">
-    <div class="rules-title">Why it triggered</div>
+    <div class="rules-title">Why the rules found it (not AI)</div>
     @for (r of requiredRules; track r.rule) {
     <div class="rule">
       <i class="pi" [class.pi-check-circle]="r.passed" [class.pi-times-circle]="!r.passed" [class.ok]="r.passed" [class.no]="!r.passed"></i>

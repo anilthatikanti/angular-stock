@@ -75,3 +75,6 @@
 
 .signal-card.past { border-left-color: #94a3b8; }
 .past-note { font-size: 13px; font-weight: 600; color: #334155; background: #f1f5f9; border-radius: 8px; padding: 6px 10px; margin: 4px 0; }
+
+.decision { font-size: 14px; font-weight: 600; color: #0f172a; margin: 4px 0; padding: 2px 0; }
+.decision.take { color: #15803d; }

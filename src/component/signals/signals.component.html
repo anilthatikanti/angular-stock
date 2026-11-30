@@ -97,6 +97,7 @@
         {{ hasSetupToday ? 'There is a setup from today' : 'No setup today' }} for {{ shortName(analyzeResult.symbol) }} on
         {{ analyzedInterval === '1d' ? 'daily' : analyzedInterval === '1h' ? '1-hour' : '15-minute' }} candles.
         {{ hasSetupToday ? '' : 'The setups below are old ones, for learning and testing.' }} Other candle sizes can say something different.
+        The rules found these; the AI now judges the newest {{ autoJudgeMax }} by itself, about half a minute each.
       </div>
       <div class="cards">
         @for (s of analyzeResult.signals; track s.key) {
