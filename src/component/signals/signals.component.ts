@@ -16,6 +16,7 @@ import {
   IAiReview,
   IAiStatus,
   IBacktestResult,
+  IPattern,
   IScanRow,
   IScannerStatus,
   ISignal,
@@ -326,6 +327,14 @@ export class SignalsComponent implements OnInit, OnDestroy {
 
   get setupCount(): number {
     return (this.status?.lastScan?.results || []).filter((r) => r.setups.length).length;
+  }
+
+  get hasPatterns(): boolean {
+    return this.scanRows.some((r) => r.patterns?.length);
+  }
+
+  patternTip(p: IPattern): string {
+    return `Closed above ₹${p.level} on ${new Date(p.candleTime).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })}. Information only.`;
   }
 
   signalOf(key: string): ISignal | undefined {

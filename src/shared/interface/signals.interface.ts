@@ -148,7 +148,16 @@ export interface IAiStatus {
   alertVerdicts: string[];
 }
 
+/** Chart pattern that broke out recently. A label only: not used by the rules or the AI. */
+export interface IPattern {
+  name: string;
+  label: string;
+  candleTime: string;
+  level: number;
+}
+
 export interface ISignal {
+  patterns?: IPattern[];
   key: string;
   symbol: string;
   interval: SignalInterval;
@@ -180,6 +189,7 @@ export interface IScanRow {
   price: number | null;
   changePct: number | null;
   candleTime: string | null;
+  patterns?: IPattern[];
   setups: { key: string; strategy: StrategyName; side: Side; candleTime: string; latest: boolean; forming: boolean; isNew: boolean }[];
   error?: string;
 }

@@ -284,6 +284,9 @@
           <p-checkbox [(ngModel)]="onlySetups" [binary]="true" inputId="only-setups" /><label for="only-setups" class="text-sm">Only stocks with a setup</label>
         </span>
       </div>
+      @if (hasPatterns) {
+      <p class="muted text-xs mb-2">Grey labels such as <span class="pattern">Double bottom</span> are chart patterns from the last 5 candles. Information only: they showed no proven edge in our test and the AI does not use them.</p>
+      }
       @if (scanRows.length) {
       <div class="scan-scroll">
         <table class="mini scan-table">
@@ -298,6 +301,7 @@
             <td>
               <a class="setup-link cursor-pointer text-primary" (click)="openSetup(s.key)">{{ s.side }} {{ labelOf(s.strategy) }}</a>
               <span class="muted text-xs">&nbsp;{{ s.candleTime | date: 'd MMM' }}{{ s.forming ? ' (candle forming)' : '' }}</span>
+              @for (p of r.patterns; track p.name) { <span class="pattern" [pTooltip]="patternTip(p)">{{ p.label }}</span> }
               @if (s.isNew) { <p-tag value="NEW" severity="success" /> }
             </td>
             <td class="ai" [class.text-green-600]="verdictOf(s.key) === 'TAKE'"><b>{{ verdictOf(s.key) }}</b></td>
@@ -309,7 +313,8 @@
             <td><b>{{ shortName(r.symbol) }}</b></td>
             <td class="num">{{ r.price === null ? '–' : '₹' + (r.price | number: '1.2-2') }}</td>
             <td class="num" [class.text-green-600]="(r.changePct ?? 0) > 0" [class.text-red-600]="(r.changePct ?? 0) < 0">{{ r.changePct === null ? '–' : (r.changePct | number: '1.2-2') + '%' }}</td>
-            <td [class.text-red-600]="r.error" class="muted">{{ r.error || 'No setup' }}</td><td></td><td></td>
+            <td [class.text-red-600]="r.error" class="muted">{{ r.error || 'No setup' }}
+              @for (p of r.patterns; track p.name) { <span class="pattern" [pTooltip]="patternTip(p)">{{ p.label }}</span> }</td><td></td><td></td>
           </tr>
           }
           }

@@ -29,6 +29,11 @@
   @if (ageDays > 0) {
   <p class="past-note">Past setup from {{ signal.candleTime | date: 'd MMM' }} ({{ ageDays }} day{{ ageDays === 1 ? '' : 's' }} ago). This is not a signal for today; the prices are from that day.</p>
   }
+  @if (signal.patterns?.length) {
+  <p class="patterns">Chart pattern:
+    @for (p of signal.patterns; track p.name) { <span class="pattern" [pTooltip]="'Closed above ₹' + p.level + ' on ' + (p.candleTime | date: 'd MMM')">{{ p.label }}</span> }
+    <span class="muted">information only: no proven edge in our test, not used by the AI</span></p>
+  }
   <p class="decision" [class.take]="signal.aiReview?.source === 'ai' && signal.aiReview?.verdict === 'TAKE'">{{ decisionText }}</p>
   <div class="levels">
     <div class="level">

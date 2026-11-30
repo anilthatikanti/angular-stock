@@ -166,3 +166,5 @@
   .scan-table td:empty { display: none; }
   .scan-table .setup-link { display: inline-block; padding: 6px 0; }
 }
+
+.pattern { display: inline-block; border: 1px solid #cbd5e1; border-radius: 999px; padding: 0 8px; margin: 0 2px; font-size: 11px; color: #475569; background: #fff; white-space: nowrap; }

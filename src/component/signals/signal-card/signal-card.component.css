@@ -78,3 +78,6 @@
 
 .decision { font-size: 14px; font-weight: 600; color: #0f172a; margin: 4px 0; padding: 2px 0; }
 .decision.take { color: #15803d; }
+
+.patterns { font-size: 12px; color: #475569; margin: 4px 0; }
+.pattern { display: inline-block; border: 1px solid #cbd5e1; border-radius: 999px; padding: 0 8px; margin-right: 4px; background: #fff; }
