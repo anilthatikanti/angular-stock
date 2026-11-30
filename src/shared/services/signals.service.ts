@@ -45,9 +45,9 @@ export class SignalsService {
     return firstValueFrom(this.http.get<ISignal[]>(this.base, { params }));
   }
 
-  analyze(symbol: string, interval: SignalInterval, review = false): Promise<{ symbol: string; interval: SignalInterval; signals: ISignal[] }> {
-    const params: Record<string, string> = { interval };
-    if (review) params['review'] = '1';
+  analyze(symbol: string, interval: SignalInterval, lookback = 1, reviewKey = ''): Promise<{ symbol: string; interval: SignalInterval; signals: ISignal[] }> {
+    const params: Record<string, string> = { interval, lookback: String(lookback) };
+    if (reviewKey) Object.assign(params, { review: '1', key: reviewKey });
     return firstValueFrom(
       this.http.get<{ symbol: string; interval: SignalInterval; signals: ISignal[] }>(
         `${this.base}/analyze/${encodeURIComponent(symbol)}`,

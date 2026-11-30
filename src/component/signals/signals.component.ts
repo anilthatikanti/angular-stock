@@ -63,6 +63,14 @@ export class SignalsComponent implements OnInit {
   // analyze
   analyzeSymbol = '';
   analyzeInterval: SignalInterval = '1d';
+  analyzeLookback = 20;
+  analyzedLookback = 20; // the one the shown results came from
+  lookbackOptions: Option<number>[] = [
+    { label: 'Latest candle', value: 1 },
+    { label: 'Last 5 candles', value: 5 },
+    { label: 'Last 20 candles', value: 20 },
+    { label: 'Last 60 candles', value: 60 },
+  ];
   analyzing = false;
   analyzeResult?: { symbol: string; signals: ISignal[] };
   analyzeError = '';
@@ -159,8 +167,10 @@ export class SignalsComponent implements OnInit {
       if (stored) {
         s.aiReview = await this.api.review(s.key, e.force);
       } else {
-        const r = await this.api.analyze(s.symbol, s.interval, true);
-        this.analyzeResult = { symbol: r.symbol, signals: r.signals };
+        const r = await this.api.analyze(s.symbol, s.interval, this.analyzedLookback, s.key);
+        const judged = r.signals.find((x) => x.key === s.key);
+        if (!judged?.aiReview) throw new Error('This setup is no longer there (the candle changed). Analyze again.');
+        s.aiReview = judged.aiReview;
       }
       if (s.aiReview?.source === 'pending') {
         this.toast.add({ severity: 'warn', summary: 'AI could not decide yet', detail: s.aiReview.summary });
@@ -245,7 +255,9 @@ export class SignalsComponent implements OnInit {
     this.analyzeError = '';
     this.analyzeResult = undefined;
     try {
-      const r = await this.api.analyze(symbol, this.analyzeInterval);
+      const lookback = this.analyzeLookback;
+      const r = await this.api.analyze(symbol, this.analyzeInterval, lookback);
+      this.analyzedLookback = lookback;
       this.analyzeResult = { symbol: r.symbol, signals: r.signals };
     } catch (err) {
       this.analyzeError = SignalsService.errorText(err);

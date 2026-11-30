@@ -80,11 +80,12 @@
 
     <!-- ================= ANALYZE ================= -->
     <p-tabPanel header="Analyze">
-      <p class="muted text-sm mb-3">Check one stock on its latest candle right now. Nothing is stored and no alert is sent.</p>
+      <p class="muted text-sm mb-3">Find long and short setups on one stock, then let the AI judge each one with only what was known that day. Nothing is stored and no alert is sent.</p>
       <div class="toolbar flex flex-wrap gap-2 align-items-center mb-3">
         <app-stock-picker class="picker-single" [multiple]="false" placeholder="Search stock, e.g. Reliance"
           [(symbol)]="analyzeSymbol" />
         <p-dropdown [options]="intervalOptions" [(ngModel)]="analyzeInterval" optionLabel="label" optionValue="value" styleClass="w-9rem" />
+        <p-dropdown [options]="lookbackOptions" [(ngModel)]="analyzeLookback" optionLabel="label" optionValue="value" styleClass="w-10rem" />
         <p-button label="Analyze" icon="pi pi-search" size="small" [loading]="analyzing"
           [disabled]="!analyzeSymbol" (onClick)="analyze()" />
       </div>
@@ -93,7 +94,7 @@
       } @else if (analyzeResult) {
       @if (analyzeResult.signals.length) {
       <div class="cards">
-        @for (s of analyzeResult.signals; track s.strategy + s.side) {
+        @for (s of analyzeResult.signals; track s.key) {
         <app-signal-card [signal]="s" (showChart)="openChart($event)"
           [reviewing]="reviewing.has(s.key)" (reviewRequested)="reviewSignal($event, false)" />
         }
@@ -101,7 +102,7 @@
       } @else {
       <div class="empty">
         <i class="pi pi-minus-circle"></i>
-        <p>No setup on {{ shortName(analyzeResult.symbol) }}'s latest candle.</p>
+        <p>No long or short setup on {{ shortName(analyzeResult.symbol) }} in {{ analyzedLookback === 1 ? 'the latest candle' : 'the last ' + analyzedLookback + ' candles' }}.</p>
         <p class="muted text-sm">None of the strategies had all their required rules met.</p>
       </div>
       }
