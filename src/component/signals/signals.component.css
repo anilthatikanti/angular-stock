@@ -129,3 +129,40 @@
 
 .scan-scroll { max-height: 420px; overflow: auto; border: 1px solid #e6e9ed; border-radius: 8px; }
 .scan-table { width: 100%; background: #ffffff; }
+
+/* ---------- phone ---------- */
+.signals-page { min-width: 0; }
+.page-header { min-width: 0; max-width: 100%; }
+@media (max-width: 767px) {
+  .page-subtitle { align-items: flex-start; }
+  .page-subtitle-text { white-space: normal; overflow: visible; min-width: 0; }
+  .settings { grid-template-columns: 1fr 1fr; }
+  .settings > div, .totals > div { min-width: 0; overflow-wrap: anywhere; }
+
+  /* a long watchlist scrolls in its own box, so the scan button stays near */
+  :host ::ng-deep .watchlist-picker .p-autocomplete-multiple-container { max-height: 168px; overflow-y: auto; align-items: flex-start; }
+  :host ::ng-deep .watchlist-picker .p-autocomplete-token-icon { width: 16px; height: 16px; margin-left: 6px; }
+  /* 16px stops phones zooming in when a field is tapped */
+  :host ::ng-deep .stock-picker .p-autocomplete-input,
+  :host ::ng-deep .stock-picker .p-autocomplete-input-token input { font-size: 16px; }
+  :host ::ng-deep .toolbar .p-dropdown,
+  :host ::ng-deep .toolbar .p-button,
+  :host ::ng-deep .stock-picker > .p-autocomplete-input { height: 40px; }
+
+  /* all five tabs fit without scrolling; icon-only buttons are easy to hit */
+  :host ::ng-deep .signals-tabs .p-tabview-nav li .p-tabview-nav-link { padding: 12px 8px; font-size: 13px; }
+  :host ::ng-deep .p-button-icon-only { min-width: 40px; min-height: 40px; }
+  :host ::ng-deep .p-button-icon-only .p-button-icon { font-size: 16px; }
+
+  /* scan result: one small block per setup instead of a wide table */
+  .scan-scroll { max-height: none; }
+  .scan-table, .scan-table tbody { display: block; }
+  .scan-table tr { display: grid; grid-template-columns: 1fr auto auto; gap: 2px 10px; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; }
+  .scan-table tr:first-child { display: none; }
+  .scan-table td { border: 0; padding: 0; font-size: 13px; }
+  .scan-table td:nth-child(4) { grid-column: 1 / 3; }
+  .scan-table td.ai { text-align: right; }
+  .scan-table td.alert-cell { grid-column: 1 / -1; color: #64748b; font-size: 12px; }
+  .scan-table td:empty { display: none; }
+  .scan-table .setup-link { display: inline-block; padding: 6px 0; }
+}

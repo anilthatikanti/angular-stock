@@ -262,7 +262,7 @@
       </p>
       <div class="field mb-3">
         <label>Watchlist ({{ watchlist.length }})</label>
-        <app-stock-picker [(symbols)]="watchlist" placeholder="Search and add stocks" />
+        <app-stock-picker class="watchlist-picker" [(symbols)]="watchlist" placeholder="Search and add stocks" />
       </div>
       <div class="flex gap-2 flex-wrap align-items-center">
         <p-button [label]="watchlistChanged ? 'Save and scan' : 'Scan now'" icon="pi pi-search" size="small" [loading]="scanning || watchlistSaving"
@@ -296,12 +296,12 @@
             <td class="num">₹{{ r.price | number: '1.2-2' }}</td>
             <td class="num" [class.text-green-600]="(r.changePct ?? 0) > 0" [class.text-red-600]="(r.changePct ?? 0) < 0">{{ r.changePct | number: '1.2-2' }}%</td>
             <td>
-              <a class="cursor-pointer text-primary" (click)="openSetup(s.key)">{{ s.side }} {{ labelOf(s.strategy) }}</a>
+              <a class="setup-link cursor-pointer text-primary" (click)="openSetup(s.key)">{{ s.side }} {{ labelOf(s.strategy) }}</a>
               <span class="muted text-xs">&nbsp;{{ s.candleTime | date: 'd MMM' }}{{ s.forming ? ' (candle forming)' : '' }}</span>
               @if (s.isNew) { <p-tag value="NEW" severity="success" /> }
             </td>
-            <td>{{ verdictOf(s.key) }}</td>
-            <td class="text-xs">{{ signalOf(s.key)?.notified?.ok ? (signalOf(s.key)?.notified?.provider === 'console' ? 'not sent: was not set up' : 'sent') : (signalOf(s.key)?.notified?.reason || signalOf(s.key)?.notified?.error || '–') }}</td>
+            <td class="ai" [class.text-green-600]="verdictOf(s.key) === 'TAKE'"><b>{{ verdictOf(s.key) }}</b></td>
+            <td class="alert-cell text-xs">{{ signalOf(s.key)?.notified?.ok ? (signalOf(s.key)?.notified?.provider === 'console' ? 'not sent: was not set up' : 'sent') : (signalOf(s.key)?.notified?.reason || signalOf(s.key)?.notified?.error || '–') }}</td>
           </tr>
           }
           } @else {
