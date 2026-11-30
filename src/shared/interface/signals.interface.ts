@@ -118,7 +118,7 @@ export interface ITradeList {
 
 /** The AI's decision on a signal. Final; PENDING while the AI is offline. */
 export interface IAiReview {
-  source: 'ai' | 'pending' | 'rules'; // 'rules' = reviews stored before the AI became final
+  source: 'ai' | 'pending' | 'running' | 'rules'; // 'running' = ask again; 'rules' = reviews stored before the AI became final
   verdict: ReviewVerdict;
   ruleVerdict: ReviewVerdict;      // what the engine's checks would say (evidence only)
   disagrees?: boolean;

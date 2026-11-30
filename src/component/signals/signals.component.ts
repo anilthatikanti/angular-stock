@@ -13,6 +13,7 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TooltipModule } from 'primeng/tooltip';
 import { SignalsService } from '../../shared/services/signals.service';
 import {
+  IAiReview,
   IAiStatus,
   IBacktestResult,
   IScannerStatus,
@@ -132,8 +133,8 @@ export class SignalsComponent implements OnInit, OnDestroy {
 
   /** Arrow function so it can be passed to Array.map in the template. */
   /**
-   * Let the AI judge the Analyze results by itself, newest first, one at a time (the local model
-   * takes about half a minute each). Stops when a new analysis starts or the AI is offline.
+   * Let the AI judge the Analyze results by itself, newest first, one at a time (from seconds
+   * to minutes each, depending on where the AI runs). Stops when a new analysis starts or the AI is offline.
    */
   private async autoJudge(result: { symbol: string; signals: ISignal[] }) {
     for (const s of result.signals.slice(0, this.autoJudgeMax)) {
@@ -195,14 +196,14 @@ export class SignalsComponent implements OnInit, OnDestroy {
     const s = e.signal;
     this.reviewing.add(s.key);
     try {
-      if (stored) {
-        s.aiReview = await this.api.review(s.key, e.force);
-      } else {
-        const r = await this.api.analyze(s.symbol, s.interval, this.analyzedLookback, s.key);
-        const judged = r.signals.find((x) => x.key === s.key);
-        if (!judged?.aiReview) throw new Error('This setup is no longer there (the candle changed). Analyze again.');
-        s.aiReview = judged.aiReview;
-      }
+      // A slow AI answers "running" until it is done: ask again, the server continues the same review.
+      const lookback = this.analyzedLookback;
+      let review: IAiReview;
+      do {
+        if (this.destroyed) return;
+        review = stored ? await this.api.review(s.key, e.force) : await this.analyzedReview(s, lookback);
+      } while (review.source === 'running');
+      s.aiReview = review;
       if (s.aiReview?.source === 'pending') {
         this.toast.add({ severity: 'warn', summary: 'AI could not decide yet', detail: s.aiReview.summary });
       }
@@ -212,6 +213,13 @@ export class SignalsComponent implements OnInit, OnDestroy {
     } finally {
       this.reviewing.delete(s.key);
     }
+  }
+
+  private async analyzedReview(s: ISignal, lookback: number): Promise<IAiReview> {
+    const r = await this.api.analyze(s.symbol, s.interval, lookback, s.key);
+    const judged = r.signals.find((x) => x.key === s.key);
+    if (!judged?.aiReview) throw new Error('This setup is no longer there (the candle changed). Analyze again.');
+    return judged.aiReview;
   }
 
   async loadSignals() {

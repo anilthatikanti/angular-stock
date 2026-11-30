@@ -6,7 +6,7 @@
       [disabled]="!canRun" (onClick)="run.emit(!!review)" />
   </div>
   @if (loading) {
-  <p class="muted text-xs mt-1">The local model is reading the evidence; this takes about a minute.</p>
+  <p class="muted text-xs mt-1">The AI is reading the evidence; this can take a few minutes.</p>
   }
   } @else {
   <div class="head">

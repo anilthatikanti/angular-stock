@@ -14,7 +14,7 @@
 }
 @if (data?.analyst; as a) {
 @if (a.running) {
-<div class="msg">AI is analysing {{ a.current ? name(a.current) : '' }} · {{ a.done }} of {{ a.total }} done · about a minute each</div>
+<div class="msg">AI is analysing {{ a.current ? name(a.current) : '' }} · {{ a.done }} of {{ a.total }} done</div>
 } @else if (a.problem) {
 <div class="msg bad">{{ a.problem }}</div>
 }
