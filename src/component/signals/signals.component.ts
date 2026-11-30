@@ -151,7 +151,16 @@ export class SignalsComponent implements OnInit, OnDestroy {
   }
 
   get visibleSignals(): ISignal[] {
-    return this.showSkipped ? this.signals : this.signals.filter((s) => !this.isSkipped(s));
+    const list = this.showSkipped ? [...this.signals] : this.signals.filter((s) => !this.isSkipped(s));
+    return list.sort((a, b) => +new Date(b.candleTime) - +new Date(a.candleTime) || this.strength(b) - this.strength(a));
+  }
+
+  /** Order within a day: TAKE before WAIT, then the AI's confidence, then agreement with the checks. */
+  private strength(s: ISignal): number {
+    const r = s.aiReview;
+    if (r?.source !== 'ai') return 0;
+    const verdict = r.verdict === 'TAKE' ? 20 : r.verdict === 'WAIT' ? 10 : 0;
+    return verdict + { high: 4, medium: 2, low: 0 }[r.confidence ?? 'low'] + (r.verdict === r.ruleVerdict ? 1 : 0);
   }
 
   get skippedCount(): number {

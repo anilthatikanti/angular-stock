@@ -95,7 +95,14 @@ export class TradeListComponent implements OnInit, OnDestroy {
 
   entries(direction: 'LONG' | 'SHORT'): ITradeEntry[] {
     const st = this.statusesOf(this.filter);
-    return (this.data?.entries || []).filter((t) => t.direction === direction && st.includes(t.status));
+    return (this.data?.entries || [])
+      .filter((t) => t.direction === direction && st.includes(t.status))
+      .sort((a, b) => this.strength(b) - this.strength(a) || +new Date(b.candleTime) - +new Date(a.candleTime));
+  }
+
+  /** Sort order only: the AI's confidence, then whether the engine's checks agree. Not a chance of winning. */
+  private strength(t: ITradeEntry): number {
+    return (({ high: 4, medium: 2 } as Record<string, number>)[t.confidence ?? 'low'] ?? 0) + (t.verdict === t.ruleVerdict ? 1 : 0);
   }
 
   count(f: Filter): number {
