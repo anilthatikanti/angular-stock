@@ -46,7 +46,7 @@ export interface INotifyResult {
   error?: string;
 }
 
-export type ReviewVerdict = 'TAKE' | 'WAIT' | 'SKIP';
+export type ReviewVerdict = 'TAKE' | 'WAIT' | 'SKIP' | 'PENDING';
 
 /** One deterministic check computed by the server (never by the AI). */
 export interface IReviewCheck {
@@ -56,13 +56,73 @@ export interface IReviewCheck {
   detail: string;
 }
 
-/** AI validation of a signal (local Ollama), or the rule-based fallback. */
-export interface IAiReview {
-  source: 'ai' | 'rules';
-  verdict: ReviewVerdict;          // final = stricter of AI and rules
-  aiVerdict?: ReviewVerdict;
+/** Stop and targets computed by the engine; the AI picks one plan. */
+export interface ITradePlan {
+  id: string;
+  label: string;
+  direction: 'LONG' | 'SHORT';
+  entry: number;
+  stopLoss: number;
+  riskPerShare: number;
+  riskPct: number;
+  targets: { name: string; price: number; r: number; pct: number; book: string }[];
+  size: IPositionSize;
+  note: string | null;
+}
+
+export type TradeStatus = 'active' | 'watching' | 'rejected' | 'closed' | 'expired';
+
+export interface ITradeEntry {
+  key: string;
+  symbol: string;
+  interval: SignalInterval;
+  side: Side;
+  direction: 'LONG' | 'SHORT';
+  strategy: StrategyName;
+  candleTime: string;
+  status: TradeStatus;
+  verdict: ReviewVerdict;
   ruleVerdict: ReviewVerdict;
-  overridden?: boolean;            // AI was looser than the checks allow
+  confidence: string | null;
+  plan: ITradePlan;
+  invalidation: string;
+  summary: string;
+  explanation: string;
+  keyRisks: string[];
+  whatToWatch: string[];
+  lastPrice: number | null;
+  outcome: { r: number; targetsHit: number; exitReason: string; open: boolean; bars: number } | null;
+  history: { at: string; by: string; status: TradeStatus; note: string | null }[];
+}
+
+export interface IAnalystState {
+  running: boolean;
+  total: number;
+  done: number;
+  current: string | null;
+  problem: string | null;
+}
+
+export interface IVerdictScore {
+  finished: number;
+  stillOpen: number;
+  winRate: number | null;
+  avgR: number | null;
+}
+
+export interface ITradeList {
+  entries: ITradeEntry[];
+  scorecard: Record<'TAKE' | 'WAIT' | 'SKIP', IVerdictScore>;
+  analyst: IAnalystState;
+}
+
+/** The AI's decision on a signal. Final; PENDING while the AI is offline. */
+export interface IAiReview {
+  source: 'ai' | 'pending' | 'rules'; // 'rules' = reviews stored before the AI became final
+  verdict: ReviewVerdict;
+  ruleVerdict: ReviewVerdict;      // what the engine's checks would say (evidence only)
+  disagrees?: boolean;
+  plan?: ITradePlan | null;
   confidence: 'low' | 'medium' | 'high' | null;
   summary: string;
   explanation: string | null;
@@ -83,7 +143,7 @@ export interface IAiStatus {
   models: string[];
   problem: string | null;
   reviewNewSignals: boolean;
-  skipAlertsOnSkip: boolean;
+  alertVerdicts: string[];
 }
 
 export interface ISignal {

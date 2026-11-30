@@ -10,6 +10,10 @@ import {
   IScanReport,
   IScannerStatus,
   ISignal,
+  IAnalystState,
+  ITradeEntry,
+  ITradeList,
+  TradeStatus,
   IStrategyInfo,
   SignalInterval,
   StrategyName,
@@ -65,6 +69,20 @@ export class SignalsService {
   async backtest(req: IBacktestRequest): Promise<IBacktestResult[]> {
     const res = await firstValueFrom(this.http.post<IBacktestResult | IBacktestResult[]>(`${this.base}/backtest`, req));
     return Array.isArray(res) ? res : [res];
+  }
+
+  /** Long/short list kept by the AI analyst. */
+  tradeList(): Promise<ITradeList> {
+    return firstValueFrom(this.http.get<ITradeList>(`${this.base}/list`));
+  }
+
+  /** Start the AI over all undecided candidates (runs in the background on the server). */
+  analyseList(): Promise<IAnalystState> {
+    return firstValueFrom(this.http.post<IAnalystState>(`${this.base}/list/analyse`, {}));
+  }
+
+  updateTrade(key: string, status: TradeStatus, note: string): Promise<ITradeEntry> {
+    return firstValueFrom(this.http.post<ITradeEntry>(`${this.base}/list/update`, { key, status, note }));
   }
 
   scan(): Promise<IScanReport> {

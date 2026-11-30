@@ -1,23 +1,21 @@
 <section class="ai-review">
-  @if (!review) {
+  @if (!review || review.source !== 'ai') {
   <div class="flex align-items-center justify-content-between gap-2">
-    <span class="muted text-sm"><i class="pi pi-sparkles mr-1"></i>Not validated yet</span>
-    <p-button label="Validate with AI" icon="pi pi-sparkles" size="small" [outlined]="true" [loading]="loading"
-      [disabled]="!canRun" (onClick)="run.emit(false)" />
+    <span class="muted text-sm"><i class="pi pi-sparkles mr-1"></i>{{ !review ? 'Not analysed yet' : review.source === 'pending' ? review.summary : 'Old rule-only review' }}</span>
+    <p-button label="Analyse with AI" icon="pi pi-sparkles" size="small" [outlined]="true" [loading]="loading"
+      [disabled]="!canRun" (onClick)="run.emit(!!review)" />
   </div>
   @if (loading) {
-  <p class="muted text-xs mt-1">The local model is reading the evidence; this can take 10–60 seconds.</p>
+  <p class="muted text-xs mt-1">The local model is reading the evidence; this takes about a minute.</p>
   }
   } @else {
   <div class="head">
     <div class="flex align-items-center gap-2 flex-wrap">
       <p-tag [value]="review.verdict" [severity]="severity(review.verdict)" [pTooltip]="verdictText[review.verdict]" />
-      <span class="title">{{ review.source === 'ai' ? 'AI review' : 'Rule review' }}</span>
+      <span class="title">AI decision</span>
       @if (review.confidence) { <span class="muted text-xs">{{ review.confidence }} confidence</span> }
-      @if (review.overridden) {
-      <span class="muted text-xs" pTooltip="The AI said {{ review.aiVerdict }}, but a check failed, so the stricter rule verdict is used.">
-        (AI said {{ review.aiVerdict }}, checks overruled)
-      </span>
+      @if (review.disagrees) {
+      <span class="muted text-xs" pTooltip="The engine's checks are evidence only; the AI's decision is final.">(checks would say {{ review.ruleVerdict }})</span>
       }
     </div>
     <p-button icon="pi pi-refresh" [text]="true" [rounded]="true" size="small" [loading]="loading" [disabled]="!canRun"
@@ -25,6 +23,10 @@
   </div>
 
   <p class="summary">{{ review.summary }}</p>
+  @if (review.plan; as p) {
+  <p class="plan"><b>{{ p.direction }}</b> entry ₹{{ p.entry | number: '1.2-2' }} · stop ₹{{ p.stopLoss | number: '1.2-2' }} ({{ p.riskPct }}%)
+    @for (t of p.targets; track t.name) { <span>&nbsp;· {{ t.name }} ₹{{ t.price | number: '1.2-2' }}</span> }</p>
+  }
 
   @if (flagged.length) {
   <div class="checks">

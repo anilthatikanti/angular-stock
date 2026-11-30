@@ -9,6 +9,7 @@ const VERDICT_TEXT: Record<ReviewVerdict, string> = {
   TAKE: 'Take: the evidence supports this trade now',
   WAIT: 'Wait: valid idea, but needs confirmation or a better entry',
   SKIP: 'Skip: the evidence argues against this trade',
+  PENDING: 'Waiting for the AI',
 };
 
 /** Shows the AI (or rule) validation of a signal, or a button to run it. */
@@ -28,7 +29,8 @@ export class AiReviewComponent {
   showDetails = false;
   verdictText = VERDICT_TEXT;
 
-  severity(v: ReviewVerdict): 'success' | 'warning' | 'danger' {
+  severity(v: ReviewVerdict): 'success' | 'warning' | 'danger' | 'secondary' {
+    if (v === 'PENDING') return 'secondary';
     return v === 'TAKE' ? 'success' : v === 'WAIT' ? 'warning' : 'danger';
   }
 

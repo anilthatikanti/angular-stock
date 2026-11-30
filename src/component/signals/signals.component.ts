@@ -23,6 +23,7 @@ import {
 } from '../../shared/interface/signals.interface';
 import { SignalCardComponent, STRATEGY_LABELS } from './signal-card/signal-card.component';
 import { SignalChartComponent } from './signal-chart/signal-chart.component';
+import { TradeListComponent } from './trade-list/trade-list.component';
 import { StockPickerComponent } from './stock-picker/stock-picker.component';
 
 type Option<T> = { label: string; value: T };
@@ -34,7 +35,7 @@ type Option<T> = { label: string; value: T };
     CommonModule, DecimalPipe, FormsModule,
     TabViewModule, ButtonModule, TagModule, DropdownModule,
     TableModule, DialogModule, CheckboxModule, ProgressSpinnerModule, TooltipModule,
-    SignalCardComponent, SignalChartComponent, StockPickerComponent,
+    SignalCardComponent, SignalChartComponent, StockPickerComponent, TradeListComponent,
   ],
   templateUrl: './signals.component.html',
   styleUrl: './signals.component.css',
@@ -161,9 +162,10 @@ export class SignalsComponent implements OnInit {
         const r = await this.api.analyze(s.symbol, s.interval, true);
         this.analyzeResult = { symbol: r.symbol, signals: r.signals };
       }
-      if (s.aiReview?.source === 'rules') {
-        this.toast.add({ severity: 'warn', summary: 'AI unavailable: rule-based review shown', detail: this.aiStatus?.problem || s.aiReview.summary });
+      if (s.aiReview?.source === 'pending') {
+        this.toast.add({ severity: 'warn', summary: 'AI could not decide yet', detail: s.aiReview.summary });
       }
+      this.loadAiStatus();
     } catch (err) {
       this.fail('Validation failed', err);
     } finally {

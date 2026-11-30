@@ -1,0 +1,104 @@
+<p class="muted text-sm mb-2">
+  The AI makes the final decision on every long and short candidate and keeps this list. The engine calculates the prices; the AI
+  picks the plan. Nothing here places an order.
+</p>
+<div class="bar">
+  <p-button label="Analyse now" icon="pi pi-sparkles" size="small" [loading]="!!data?.analyst?.running" (onClick)="analyse()" />
+  @for (f of filters; track f.id) {
+  <button type="button" class="chip" [class.on]="filter === f.id" (click)="filter = f.id">{{ f.label }} {{ count(f.id) }}</button>
+  }
+</div>
+
+@if (error) {
+<div class="msg bad">{{ error }}</div>
+}
+@if (data?.analyst; as a) {
+@if (a.running) {
+<div class="msg">AI is analysing {{ a.current ? name(a.current) : '' }} · {{ a.done }} of {{ a.total }} done · about a minute each</div>
+} @else if (a.problem) {
+<div class="msg bad">{{ a.problem }}</div>
+}
+}
+
+@if (data; as d) {
+<div class="cols">
+  @for (dir of directions; track dir) {
+  <section>
+    <h3 [class.long]="dir === 'LONG'" [class.short]="dir === 'SHORT'">
+      {{ dir === 'LONG' ? 'Long positions' : 'Short positions' }} ({{ entries(dir).length }})
+    </h3>
+    @for (t of entries(dir); track t.key) {
+    <article class="trade">
+      <header>
+        <div class="flex align-items-center gap-2 flex-wrap">
+          <b class="sym">{{ name(t.symbol) }}</b>
+          <p-tag [value]="statusText(t.status)" [severity]="severity(t.status)" />
+          <span class="muted text-xs">{{ labels[t.strategy] || t.strategy }} · {{ t.candleTime | date: 'd MMM' }} · {{ t.confidence }} confidence</span>
+        </div>
+        <p-button icon="pi pi-chart-line" [text]="true" [rounded]="true" size="small" ariaLabel="Show chart" (onClick)="chart(t)" />
+      </header>
+
+      <div class="levels">
+        <div><span>Entry</span><b>₹{{ t.plan.entry | number: '1.2-2' }}</b><small>now ₹{{ t.lastPrice | number: '1.2-2' }}</small></div>
+        <div><span>Stop loss</span><b class="red">₹{{ t.plan.stopLoss | number: '1.2-2' }}</b><small>{{ t.plan.riskPct }}% {{ dir === 'LONG' ? 'below' : 'above' }}</small></div>
+        @for (x of t.plan.targets; track x.name) {
+        <div><span>{{ x.name }} · {{ x.r }}R</span><b class="green">₹{{ x.price | number: '1.2-2' }}</b><small>{{ x.pct }}% {{ dir === 'LONG' ? 'above' : 'below' }}, book {{ x.book }}</small></div>
+        }
+        <div><span>Qty</span><b>{{ t.plan.size.qty }}</b><small>{{ t.plan.size.qty ? 'max loss ₹' + t.plan.size.maxLoss : 'over your ' + t.plan.size.limitedBy + ' limit' }}</small></div>
+      </div>
+
+      <p class="sum">{{ t.summary }}</p>
+      @if (t.verdict !== t.ruleVerdict) {
+      <p class="muted text-xs">The engine's checks would say {{ t.ruleVerdict }}; the AI decided {{ t.verdict }}.</p>
+      }
+      @if (t.outcome; as o) {
+      <p class="text-sm">Since then: <b [class.green]="o.r > 0" [class.red]="o.r <= 0">{{ o.r | number: '1.2-2' }}R</b>
+        <span class="muted">&nbsp;· {{ o.exitReason }}{{ o.targetsHit ? ' · T' + o.targetsHit + ' reached' : '' }}</span></p>
+      }
+      @if (t.plan.note) {
+      <p class="warn text-xs">{{ t.plan.note }}</p>
+      }
+
+      <button type="button" class="link" (click)="openKey = openKey === t.key ? '' : t.key">{{ openKey === t.key ? 'Hide details' : 'Details' }}</button>
+      @if (openKey === t.key) {
+      <div class="details">
+        <p>{{ t.explanation }}</p>
+        <p class="muted">Stop plan: {{ t.plan.label }}. Cancel if: {{ t.invalidation }}.</p>
+        @if (t.keyRisks.length) {
+        <b>Risks</b>
+        <ul>@for (r of t.keyRisks; track $index) { <li>{{ r }}</li> }</ul>
+        }
+        @if (t.whatToWatch.length) {
+        <b>What to watch</b>
+        <ul>@for (w of t.whatToWatch; track $index) { <li>{{ w }}</li> }</ul>
+        }
+        <b>History</b>
+        <ul>@for (h of t.history; track $index) { <li>{{ h.at | date: 'd MMM, HH:mm' }} · {{ h.by }} · {{ statusText(h.status) }}{{ h.note ? ' · ' + h.note : '' }}</li> }</ul>
+        <div class="flex gap-2 flex-wrap">
+          <p-button label="Take" size="small" [text]="true" (onClick)="setStatus(t, 'active')" />
+          <p-button label="Watch" size="small" [text]="true" (onClick)="setStatus(t, 'watching')" />
+          <p-button label="Reject" size="small" [text]="true" (onClick)="setStatus(t, 'rejected')" />
+          <p-button label="Close" size="small" [text]="true" (onClick)="setStatus(t, 'closed')" />
+        </div>
+      </div>
+      }
+    </article>
+    } @empty {
+    <p class="muted text-sm">None.</p>
+    }
+  </section>
+  }
+</div>
+
+<h3 class="mt-4">Are the AI's decisions any good?</h3>
+<p class="muted text-sm">What price did after each decision, including rejected trades. Good decisions show TAKE clearly above SKIP, over many trades.</p>
+<div class="score">
+  @for (v of verdicts; track v) {
+  <div>
+    <span>{{ v }}</span>
+    <b>{{ d.scorecard[v].avgR === null ? '–' : d.scorecard[v].avgR + 'R' }}</b>
+    <small>{{ d.scorecard[v].finished }} finished{{ d.scorecard[v].winRate === null ? '' : ', ' + d.scorecard[v].winRate + '% won' }}, {{ d.scorecard[v].stillOpen }} open</small>
+  </div>
+  }
+</div>
+}

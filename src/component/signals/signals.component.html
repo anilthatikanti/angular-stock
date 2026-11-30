@@ -30,7 +30,7 @@
     <span class="muted">WhatsApp: {{ status.whatsappProvider }}</span>
     @if (aiStatus; as ai) {
     <span [class.muted]="ai.available" [class.text-orange-600]="!ai.available" [pTooltip]="ai.problem || ''">
-      <i class="pi pi-sparkles"></i> AI: {{ ai.available ? ai.model + ' ready' : 'unavailable (rule reviews only)' }}
+      <i class="pi pi-sparkles"></i> AI: {{ ai.available ? ai.model + ' ready' : 'offline (candidates wait)' }}
     </span>
     }
   </div>
@@ -69,6 +69,13 @@
         }
       </div>
       }
+    </p-tabPanel>
+
+    <!-- ================= AI TRADES ================= -->
+    <p-tabPanel header="AI Trades">
+      <ng-template pTemplate="content">
+        <app-trade-list [labels]="labels" (showChart)="openChart($event)" />
+      </ng-template>
     </p-tabPanel>
 
     <!-- ================= ANALYZE ================= -->
