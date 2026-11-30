@@ -85,7 +85,7 @@
         <app-stock-picker class="picker-single" [multiple]="false" placeholder="Search stock, e.g. Reliance"
           [(symbol)]="analyzeSymbol" />
         <p-dropdown [options]="intervalOptions" [(ngModel)]="analyzeInterval" optionLabel="label" optionValue="value" styleClass="w-9rem" />
-        <p-dropdown [options]="lookbackOptions" [(ngModel)]="analyzeLookback" optionLabel="label" optionValue="value" styleClass="w-10rem" />
+        <p-dropdown [options]="lookbackOptions" [(ngModel)]="analyzeLookback" optionLabel="label" optionValue="value" styleClass="w-13rem" />
         <p-button label="Analyze" icon="pi pi-search" size="small" [loading]="analyzing"
           [disabled]="!analyzeSymbol" (onClick)="analyze()" />
       </div>

@@ -5,7 +5,7 @@
 <div class="bar">
   <p-button label="Analyse now" icon="pi pi-sparkles" size="small" [loading]="!!data?.analyst?.running" (onClick)="analyse()" />
   @for (f of filters; track f.id) {
-  <button type="button" class="chip" [class.on]="filter === f.id" (click)="filter = f.id">{{ f.label }} {{ count(f.id) }}</button>
+  <button type="button" class="chip" [class.on]="filter === f.id" (click)="choose(f.id)">{{ f.label }} {{ count(f.id) }}</button>
   }
 </div>
 
@@ -25,7 +25,7 @@
   @for (dir of directions; track dir) {
   <section>
     <h3 [class.long]="dir === 'LONG'" [class.short]="dir === 'SHORT'">
-      {{ dir === 'LONG' ? 'Long positions' : 'Short positions' }} ({{ entries(dir).length }})
+      {{ dir === 'LONG' ? 'Long (buy) setups' : 'Short (sell) setups' }} ({{ entries(dir).length }})
     </h3>
     @for (t of entries(dir); track t.key) {
     <article class="trade">
@@ -47,6 +47,7 @@
         <div><span>Qty</span><b>{{ t.plan.size.qty }}</b><small>{{ t.plan.size.qty ? 'max loss ₹' + t.plan.size.maxLoss : 'over your ' + t.plan.size.limitedBy + ' limit' }}</small></div>
       </div>
 
+      <p class="meaning">{{ meaning(t) }}</p>
       <p class="sum">{{ t.summary }}</p>
       @if (t.verdict !== t.ruleVerdict) {
       <p class="muted text-xs">The engine's checks would say {{ t.ruleVerdict }}; the AI decided {{ t.verdict }}.</p>

@@ -56,6 +56,9 @@
   <div class="text-sm mb-1"><b>FVG zone:</b> ₹{{ signal.fvg.low | number: '1.2-2' }} – ₹{{ signal.fvg.high | number: '1.2-2' }}</div>
   }
   <div class="text-sm mb-2"><b>Cancel if:</b> {{ signal.invalidation }}</div>
+  @if (signal.side === 'SELL') {
+  <p class="short-note">Short in the NSE cash segment must be closed the same day. Holding a short overnight needs futures or options, so the quantity is indicative only.</p>
+  }
 
   <section class="rules">
     <div class="rules-title">Why it triggered</div>

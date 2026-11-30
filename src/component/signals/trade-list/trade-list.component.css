@@ -23,3 +23,4 @@ h3.short { color: #dc2626; }
 .link { background: none; border: none; padding: 4px 2px; color: var(--primary-color, #3b82f6); font-size: 12px; cursor: pointer; }
 .details { font-size: 13px; line-height: 1.5; background: #f8fafc; border-radius: 8px; padding: 8px 10px; }
 .details ul { margin: 2px 0 8px; padding-left: 18px; }
+.meaning { font-size: 13px; font-weight: 600; color: #0f172a; }

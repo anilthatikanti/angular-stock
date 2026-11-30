@@ -27,7 +27,7 @@ export class TradeListComponent implements OnInit, OnDestroy {
     { id: 'open', label: 'Take + watch', statuses: ['active', 'watching'] },
     { id: 'active', label: 'Take', statuses: ['active'] },
     { id: 'watching', label: 'Watch', statuses: ['watching'] },
-    { id: 'rejected', label: 'Rejected', statuses: ['rejected'] },
+    { id: 'rejected', label: 'No trade', statuses: ['rejected'] },
     { id: 'done', label: 'Finished', statuses: ['closed', 'expired'] },
   ];
 
@@ -35,6 +35,7 @@ export class TradeListComponent implements OnInit, OnDestroy {
   error = '';
   filter: Filter = 'open';
   openKey = '';
+  private filterChosen = false;
   private timer?: ReturnType<typeof setTimeout>;
   private destroyed = false;
 
@@ -54,6 +55,8 @@ export class TradeListComponent implements OnInit, OnDestroy {
     try {
       this.data = await this.api.tradeList();
       this.error = '';
+      // Until the user picks a filter, show the first one that has entries.
+      if (!this.filterChosen) this.filter = this.filters.find((f) => this.count(f.id) > 0)?.id ?? 'open';
     } catch (err) {
       this.error = SignalsService.errorText(err);
     }
@@ -81,6 +84,11 @@ export class TradeListComponent implements OnInit, OnDestroy {
     }
   }
 
+  choose(f: Filter) {
+    this.filterChosen = true;
+    this.filter = f;
+  }
+
   private statusesOf(f: Filter): TradeStatus[] {
     return this.filters.find((x) => x.id === f)!.statuses;
   }
@@ -100,7 +108,19 @@ export class TradeListComponent implements OnInit, OnDestroy {
   }
 
   statusText(s: TradeStatus): string {
-    return { active: 'TAKE', watching: 'WATCH', rejected: 'REJECTED', closed: 'CLOSED', expired: 'EXPIRED' }[s];
+    return { active: 'TAKE', watching: 'WATCH', rejected: 'NO TRADE', closed: 'CLOSED', expired: 'EXPIRED' }[s];
+  }
+
+  /** What the status means, in plain words. */
+  meaning(t: ITradeEntry): string {
+    const long = t.direction === 'LONG';
+    switch (t.status) {
+      case 'active': return `The AI accepts this ${long ? 'buy (long)' : 'short'} setup.`;
+      case 'watching': return `Not yet. The AI is waiting for a better price or confirmation on this ${long ? 'buy (long)' : 'short'} setup.`;
+      case 'rejected': return `No trade. The AI turned down this ${long ? 'buy (long)' : 'short'} setup. It is not a signal to ${long ? 'sell or short' : 'buy'}.`;
+      case 'closed': return 'Finished. The stop, the targets or the time limit ended it, or it was closed by hand.';
+      case 'expired': return 'Over before the AI accepted it.';
+    }
   }
 
   severity(s: TradeStatus): Severity {
