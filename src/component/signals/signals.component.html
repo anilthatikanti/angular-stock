@@ -8,9 +8,11 @@
       </div>
     </div>
     <div class="flex gap-2 flex-wrap">
+      @if (activeTab !== scannerTab) {
       <p-button label="Scan now" icon="pi pi-refresh" size="small" [loading]="scanning" (onClick)="scanNow()" />
+      }
       <p-button label="Test alert" icon="pi pi-send" size="small" severity="secondary" [outlined]="true"
-        [loading]="testingWhatsApp" (onClick)="testWhatsApp()" />
+        [loading]="testingAlert" (onClick)="testAlert()" />
     </div>
   </div>
 
@@ -27,7 +29,7 @@
     @if (status.lastScan; as ls) {
     <span class="muted">Last scan {{ ls.startedAt | date: 'd MMM, HH:mm' }} · {{ ls.newSignals.length }} new · {{ ls.errors.length }} errors</span>
     }
-    <span class="muted">Alerts: {{ status.whatsappProvider === 'console' ? 'not set up' : status.whatsappProvider }}</span>
+    <span class="muted">Alerts: {{ status.alertProvider === 'console' ? 'not set up' : status.alertProvider }}</span>
     @if (aiStatus; as ai) {
     <span [class.muted]="ai.available" [class.text-orange-600]="!ai.available" [pTooltip]="ai.problem || ''">
       <i class="pi pi-sparkles"></i> AI: {{ ai.available ? ai.model + ' ready' : 'offline (candidates wait)' }}
@@ -256,13 +258,69 @@
     <p-tabPanel header="Scanner">
       <p class="muted text-sm mb-3">
         Stocks the scanner checks automatically. New signals are stored and judged by the AI. A TAKE is sent at once while NSE is open (early alert: the day's candle can still change); every morning one message confirms or cancels them on the final candle before the market opens.
-        Search by company name or symbol to add a stock; click × on a stock to remove it, then save.
+        Search by company name or symbol to add a stock; click × on a stock to remove it, then press <b>Save and scan</b>.
       </p>
       <div class="field mb-3">
         <label>Watchlist ({{ watchlist.length }})</label>
         <app-stock-picker [(symbols)]="watchlist" placeholder="Search and add stocks" />
       </div>
-      <p-button label="Save watchlist" icon="pi pi-save" size="small" [loading]="watchlistSaving" (onClick)="saveWatchlist()" />
+      <div class="flex gap-2 flex-wrap align-items-center">
+        <p-button [label]="watchlistChanged ? 'Save and scan' : 'Scan now'" icon="pi pi-search" size="small" [loading]="scanning || watchlistSaving"
+          [disabled]="!watchlist.length" (onClick)="scanWatchlist()" />
+        <p-button label="Save only" icon="pi pi-save" size="small" severity="secondary" [outlined]="true" [loading]="watchlistSaving"
+          [disabled]="!watchlistChanged || scanning" (onClick)="saveWatchlist()" />
+        @if (watchlistChanged) { <span class="text-orange-600 text-sm">Not saved yet</span> }
+        @if (scanning) { <span class="muted text-sm">Scanning {{ watchlist.length }} stocks…</span> }
+      </div>
+
+      @if (status?.lastScan; as ls) {
+      <div class="flex flex-wrap gap-2 align-items-center mt-4 mb-2">
+        <b>Scan result</b>
+        <span class="muted text-sm">{{ ls.startedAt | date: 'd MMM, HH:mm' }} · {{ ls.symbols }} stocks · {{ setupCount }} with a setup · {{ ls.newSignals.length }} new</span>
+        @if (status?.analyst?.running && status?.analyst?.current) {
+        <span class="text-sm"><i class="pi pi-spin pi-spinner"></i> AI is judging {{ shortName(status?.analyst?.current || '') }} ({{ status?.analyst?.done }}/{{ status?.analyst?.total }})</span>
+        }
+        <span class="ml-auto flex align-items-center gap-2">
+          <p-checkbox [(ngModel)]="onlySetups" [binary]="true" inputId="only-setups" /><label for="only-setups" class="text-sm">Only stocks with a setup</label>
+        </span>
+      </div>
+      @if (scanRows.length) {
+      <div class="scan-scroll">
+        <table class="mini scan-table">
+          <tr><th>Stock</th><th class="num">Price</th><th class="num">Change</th><th>Setup</th><th>AI</th><th>Alert</th></tr>
+          @for (r of scanRows; track r.symbol) {
+          @if (r.setups.length) {
+          @for (s of r.setups; track s.key) {
+          <tr>
+            <td><b>{{ shortName(r.symbol) }}</b></td>
+            <td class="num">₹{{ r.price | number: '1.2-2' }}</td>
+            <td class="num" [class.text-green-600]="(r.changePct ?? 0) > 0" [class.text-red-600]="(r.changePct ?? 0) < 0">{{ r.changePct | number: '1.2-2' }}%</td>
+            <td>
+              <a class="cursor-pointer text-primary" (click)="openSetup(s.key)">{{ s.side }} {{ labelOf(s.strategy) }}</a>
+              <span class="muted text-xs">&nbsp;{{ s.candleTime | date: 'd MMM' }}{{ s.forming ? ' (candle forming)' : '' }}</span>
+              @if (s.isNew) { <p-tag value="NEW" severity="success" /> }
+            </td>
+            <td>{{ verdictOf(s.key) }}</td>
+            <td class="text-xs">{{ signalOf(s.key)?.notified?.ok ? (signalOf(s.key)?.notified?.provider === 'console' ? 'not sent: was not set up' : 'sent') : (signalOf(s.key)?.notified?.reason || signalOf(s.key)?.notified?.error || '–') }}</td>
+          </tr>
+          }
+          } @else {
+          <tr>
+            <td><b>{{ shortName(r.symbol) }}</b></td>
+            <td class="num">{{ r.price === null ? '–' : '₹' + (r.price | number: '1.2-2') }}</td>
+            <td class="num" [class.text-green-600]="(r.changePct ?? 0) > 0" [class.text-red-600]="(r.changePct ?? 0) < 0">{{ r.changePct === null ? '–' : (r.changePct | number: '1.2-2') + '%' }}</td>
+            <td [class.text-red-600]="r.error" class="muted">{{ r.error || 'No setup' }}</td><td></td><td></td>
+          </tr>
+          }
+          }
+        </table>
+      </div>
+      } @else {
+      <p class="muted text-sm">{{ ls.results ? 'No stock has a setup in the last few candles.' : 'Press Scan now to see every stock here.' }}</p>
+      }
+      } @else {
+      <p class="muted text-sm mt-3">No scan yet. Press Scan now.</p>
+      }
 
       @if (status) {
       <div class="settings mt-4">
@@ -272,7 +330,7 @@
         @if (status.morning; as m) {
         <div><span class="label">Before market</span><span>{{ m.enabled ? m.time + ' IST on trading days' : 'off' }}{{ m.last ? ' · last ' + (m.last.at | date: 'd MMM, HH:mm') + (m.last.provider === 'console' ? ' (not sent: alerts not set up)' : m.last.ok ? ' sent' : ' failed: ' + m.last.error) : '' }}</span></div>
         }
-        <div><span class="label">Alerts</span><span>{{ status.whatsappProvider === 'console' ? 'not set up' : status.whatsappProvider }}</span></div>
+        <div><span class="label">Alerts</span><span>{{ status.alertProvider === 'console' ? 'not set up' : status.alertProvider }}</span></div>
       </div>
       <p class="muted text-xs mt-2">Strategies, interval and alert settings are set in the trading server's .env.</p>
       }

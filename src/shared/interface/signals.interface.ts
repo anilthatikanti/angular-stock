@@ -45,7 +45,6 @@ export interface INotifyResult {
   reason?: string;
   provider?: string;
   error?: string;
-  results?: { to: string; ok: boolean; error?: string }[];
 }
 
 export type ReviewVerdict = 'TAKE' | 'WAIT' | 'SKIP' | 'PENDING';
@@ -176,12 +175,22 @@ export interface ISignal {
   createdAt: string;
 }
 
+export interface IScanRow {
+  symbol: string;
+  price: number | null;
+  changePct: number | null;
+  candleTime: string | null;
+  setups: { key: string; strategy: StrategyName; side: Side; candleTime: string; latest: boolean; forming: boolean; isNew: boolean }[];
+  error?: string;
+}
+
 export interface IScanReport {
   startedAt: string;
   symbols: number;
   newSignals: { key: string; symbol: string; strategy: StrategyName; side: Side }[];
   errors: { symbol: string; error: string }[];
   ms: number;
+  results?: IScanRow[];
   skipped?: boolean;
   reason?: string;
 }
@@ -189,7 +198,8 @@ export interface IScanReport {
 export interface IScannerStatus {
   nseOpen: boolean;
   scanner: { enabled: boolean; interval: SignalInterval; everyMin: number; everyMinOpen?: number; outsideMarket?: boolean; strategies: StrategyName[] };
-  whatsappProvider: string;
+  alertProvider: string;
+  analyst?: IAnalystState;
   morning?: { enabled: boolean; time: string; last: { date: string; at: string; ok: boolean; provider?: string; error?: string | null; newTrades?: number; session?: string } | null };
   lastScan: IScanReport | null;
 }

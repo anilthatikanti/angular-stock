@@ -16,6 +16,7 @@ import {
   IAiReview,
   IAiStatus,
   IBacktestResult,
+  IScanRow,
   IScannerStatus,
   ISignal,
   IStrategyInfo,
@@ -44,6 +45,7 @@ type Option<T> = { label: string; value: T };
 export class SignalsComponent implements OnInit, OnDestroy {
   labels = STRATEGY_LABELS;
   activeTab = 0;
+  readonly scannerTab = 4; // has its own scan button
 
   // status / scanner
   status?: IScannerStatus;
@@ -51,7 +53,7 @@ export class SignalsComponent implements OnInit, OnDestroy {
   reviewing = new Set<string>(); // signal keys being validated
   statusError = '';
   scanning = false;
-  testingWhatsApp = false;
+  testingAlert = false;
 
   // signals list
   signals: ISignal[] = [];
@@ -92,6 +94,9 @@ export class SignalsComponent implements OnInit, OnDestroy {
   // scanner watchlist
   watchlist: string[] = [];
   watchlistSaving = false;
+  private savedWatchlist = '';
+  onlySetups = true;
+  private polling = false;
 
   // chart dialog
   chartSignal: ISignal | null = null;
@@ -244,8 +249,8 @@ export class SignalsComponent implements OnInit, OnDestroy {
     return judged.aiReview;
   }
 
-  async loadSignals() {
-    this.loadingSignals = true;
+  async loadSignals(quiet = false) {
+    this.loadingSignals = !quiet;
     this.signalsError = '';
     try {
       this.signals = await this.api.list({
@@ -263,6 +268,7 @@ export class SignalsComponent implements OnInit, OnDestroy {
   async loadWatchlist() {
     try {
       this.watchlist = await this.api.getWatchlist();
+      this.savedWatchlist = this.watchlist.join();
     } catch {
       /* shown via the status error */
     }
@@ -287,7 +293,8 @@ export class SignalsComponent implements OnInit, OnDestroy {
           this.toast.add({ severity: 'warn', summary: `${r.errors.length} symbol(s) failed`, detail: r.errors.map(e => `${e.symbol}: ${e.error}`).join('; ') });
         }
       }
-      await Promise.all([this.loadSignals(), this.loadStatus()]);
+      await Promise.all([this.loadSignals(true), this.loadStatus()]);
+      void this.followAnalyst();
     } catch (err) {
       this.fail('Scan failed', err);
     } finally {
@@ -295,19 +302,75 @@ export class SignalsComponent implements OnInit, OnDestroy {
     }
   }
 
-  async testWhatsApp() {
-    this.testingWhatsApp = true;
+  // ---------- scanner tab ----------
+
+  get watchlistChanged(): boolean {
+    return this.watchlist.join() !== this.savedWatchlist;
+  }
+
+  /** Scan exactly the stocks shown: unsaved changes are saved first. */
+  async scanWatchlist() {
+    if (this.watchlistChanged) {
+      await this.saveWatchlist();
+      if (this.watchlistChanged) return; // not saved: the toast explains
+    }
+    await this.scanNow();
+  }
+
+  /** Last scan, one row per stock: new setups first, then other setups, then problems. */
+  get scanRows(): IScanRow[] {
+    const rank = (r: IScanRow) => (r.setups.some((s) => s.isNew) ? 0 : r.setups.some((s) => s.latest) ? 1 : r.setups.length ? 2 : r.error ? 3 : 4);
+    const rows = this.status?.lastScan?.results || [];
+    return (this.onlySetups ? rows.filter((r) => r.setups.length || r.error) : [...rows]).sort((a, b) => rank(a) - rank(b) || a.symbol.localeCompare(b.symbol));
+  }
+
+  get setupCount(): number {
+    return (this.status?.lastScan?.results || []).filter((r) => r.setups.length).length;
+  }
+
+  signalOf(key: string): ISignal | undefined {
+    return this.signals.find((s) => s.key === key);
+  }
+
+  verdictOf(key: string): string {
+    const r = this.signalOf(key)?.aiReview;
+    return r?.source === 'ai' ? r.verdict : 'waiting';
+  }
+
+  openSetup(key: string) {
+    const s = this.signalOf(key);
+    if (s) this.openChart(s);
+  }
+
+  /** After a scan the AI judges new setups in the background: show its answers as they arrive. */
+  private async followAnalyst() {
+    if (this.polling) return;
+    this.polling = true;
     try {
-      const r = await this.api.testWhatsApp();
+      do {
+        await new Promise((r) => setTimeout(r, 4000));
+        if (this.destroyed) return;
+        await this.loadStatus();
+        await this.loadSignals(true);
+      } while (!this.destroyed && this.status?.analyst?.running);
+    } finally {
+      this.polling = false;
+    }
+  }
+
+  async testAlert() {
+    this.testingAlert = true;
+    try {
+      const r = await this.api.testAlert();
       this.toast.add(r.provider === 'console'
         ? { severity: 'warn', summary: 'Alerts are not set up', detail: 'Nothing was sent: the message was only written to the trading server\'s log.' }
         : r.ok
         ? { severity: 'success', summary: 'Test alert sent', detail: `Provider: ${r.provider}` }
-        : { severity: 'error', summary: 'Test alert failed', detail: r.error || r.results?.find(x => x.error)?.error || r.provider });
+        : { severity: 'error', summary: 'Test alert failed', detail: r.error || r.provider });
     } catch (err) {
       this.fail('Test alert failed', err);
     } finally {
-      this.testingWhatsApp = false;
+      this.testingAlert = false;
     }
   }
 
@@ -371,6 +434,7 @@ export class SignalsComponent implements OnInit, OnDestroy {
     this.watchlistSaving = true;
     try {
       this.watchlist = await this.api.setWatchlist(this.watchlist);
+      this.savedWatchlist = this.watchlist.join();
       this.toast.add({ severity: 'success', summary: 'Scanner watchlist saved', detail: `${this.watchlist.length} stocks` });
     } catch (err) {
       this.fail('Could not save watchlist', err);

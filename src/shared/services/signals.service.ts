@@ -97,8 +97,8 @@ export class SignalsService {
     return firstValueFrom(this.http.put<string[]>(`${this.base}/watchlist`, { symbols }));
   }
 
-  testWhatsApp(): Promise<{ ok: boolean; provider: string; error?: string; results?: { to: string; ok: boolean; error?: string }[] }> {
-    return firstValueFrom(this.http.post<{ ok: boolean; provider: string; error?: string; results?: { to: string; ok: boolean; error?: string }[] }>(`${this.base}/notify/test`, {}));
+  testAlert(): Promise<{ ok: boolean; provider: string; error?: string }> {
+    return firstValueFrom(this.http.post<{ ok: boolean; provider: string; error?: string }>(`${this.base}/notify/test`, {}));
   }
 
   /** Human message for a failed call (server sends { error } as JSON, auth errors as text). */
