@@ -156,6 +156,7 @@
             [disabled]="!btSymbols.length" (onClick)="runBacktest()" />
         </div>
       </div>
+      <p class="muted text-xs mt-1">Each trade enters at the next candle's open, because a signal is only known after its candle closes. It is skipped if that open is already past the stop or T1.</p>
       @if (btInterval !== '1d') {
       <p class="muted text-xs mt-1">Yahoo keeps about 2 years of 1-hour and 60 days of 15-minute candles.</p>
       }

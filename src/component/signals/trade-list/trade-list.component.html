@@ -53,8 +53,12 @@
       <p class="muted text-xs">The engine's checks would say {{ t.ruleVerdict }}; the AI decided {{ t.verdict }}.</p>
       }
       @if (t.outcome; as o) {
+      @if (o.r === null) {
+      <p class="text-sm">No trade: <span class="muted">{{ o.exitReason }}</span></p>
+      } @else {
       <p class="text-sm">Since then: <b [class.green]="o.r > 0" [class.red]="o.r <= 0">{{ o.r | number: '1.2-2' }}R</b>
-        <span class="muted">&nbsp;· {{ o.exitReason }}{{ o.targetsHit ? ' · T' + o.targetsHit + ' reached' : '' }}</span></p>
+        <span class="muted">&nbsp;· {{ o.entryPrice ? 'entered at next open ₹' + (o.entryPrice | number: '1.2-2') + ' · ' : '' }}{{ o.exitReason }}{{ o.targetsHit ? ' · T' + o.targetsHit + ' reached' : '' }}</span></p>
+      }
       }
       @if (t.plan.note) {
       <p class="warn text-xs">{{ t.plan.note }}</p>
@@ -92,13 +96,13 @@
 </div>
 
 <h3 class="mt-4">Are the AI's decisions any good?</h3>
-<p class="muted text-sm">What price did after each decision, including rejected trades. Good decisions show TAKE clearly above SKIP, over many trades.</p>
+<p class="muted text-sm">What price did after each signal, entering at the next candle's open, including rejected trades. Good decisions show TAKE clearly above SKIP, over many trades.</p>
 <div class="score">
   @for (v of verdicts; track v) {
   <div>
     <span>{{ v }}</span>
     <b>{{ d.scorecard[v].avgR === null ? '–' : d.scorecard[v].avgR + 'R' }}</b>
-    <small>{{ d.scorecard[v].finished }} finished{{ d.scorecard[v].winRate === null ? '' : ', ' + d.scorecard[v].winRate + '% won' }}, {{ d.scorecard[v].stillOpen }} open</small>
+    <small>{{ d.scorecard[v].finished }} finished{{ d.scorecard[v].winRate === null ? '' : ', ' + d.scorecard[v].winRate + '% won' }}, {{ d.scorecard[v].stillOpen }} open{{ d.scorecard[v].notEntered ? ', ' + d.scorecard[v].notEntered + ' not entered' : '' }}</small>
   </div>
   }
 </div>

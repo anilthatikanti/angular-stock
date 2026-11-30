@@ -94,7 +94,7 @@
 
   <footer class="card-foot">
     @if (signal.backtest; as b) {
-    <span class="text-xs" [class.text-red-600]="backtestWeak" pTooltip="Same rules replayed on this stock's history">
+    <span class="text-xs" [class.text-red-600]="backtestWeak" pTooltip="Same rules replayed on this stock's history, entering at the next candle's open">
       Backtest on this stock: {{ b.trades }} trades
       @if (b.trades) { · win {{ b.winRate }}% · avg {{ b.avgR | number: '1.2-2' }}R · PF {{ b.profitFactor ?? '–' }} }
     </span>

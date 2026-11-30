@@ -20,6 +20,7 @@ export interface ISignalRule {
 export interface IBacktestSummary {
   trades: number;
   openTrades: number;
+  notEntered?: number; // opened past the stop or T1: plan void
   wins: number;
   losses: number;
   winRate: number | null;
@@ -91,7 +92,7 @@ export interface ITradeEntry {
   keyRisks: string[];
   whatToWatch: string[];
   lastPrice: number | null;
-  outcome: { r: number; targetsHit: number; exitReason: string; open: boolean; bars: number } | null;
+  outcome: { r: number | null; entered?: boolean; entryPrice?: number | null; targetsHit: number; exitReason: string; open: boolean; bars: number } | null;
   history: { at: string; by: string; status: TradeStatus; note: string | null }[];
 }
 
@@ -105,6 +106,7 @@ export interface IAnalystState {
 
 export interface IVerdictScore {
   finished: number;
+  notEntered?: number;
   stillOpen: number;
   winRate: number | null;
   avgR: number | null;
