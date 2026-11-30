@@ -45,6 +45,7 @@ export interface INotifyResult {
   reason?: string;
   provider?: string;
   error?: string;
+  results?: { to: string; ok: boolean; error?: string }[];
 }
 
 export type ReviewVerdict = 'TAKE' | 'WAIT' | 'SKIP' | 'PENDING';
@@ -187,8 +188,9 @@ export interface IScanReport {
 
 export interface IScannerStatus {
   nseOpen: boolean;
-  scanner: { enabled: boolean; interval: SignalInterval; everyMin: number; outsideMarket?: boolean; strategies: StrategyName[] };
+  scanner: { enabled: boolean; interval: SignalInterval; everyMin: number; everyMinOpen?: number; outsideMarket?: boolean; strategies: StrategyName[] };
   whatsappProvider: string;
+  morning?: { enabled: boolean; time: string; last: { date: string; at: string; ok: boolean; provider?: string; error?: string | null; newTrades?: number; session?: string } | null };
   lastScan: IScanReport | null;
 }
 

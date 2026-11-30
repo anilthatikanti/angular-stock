@@ -299,11 +299,13 @@ export class SignalsComponent implements OnInit, OnDestroy {
     this.testingWhatsApp = true;
     try {
       const r = await this.api.testWhatsApp();
-      this.toast.add(r.ok
-        ? { severity: 'success', summary: 'WhatsApp test sent', detail: `Provider: ${r.provider}` }
-        : { severity: 'error', summary: 'WhatsApp test failed', detail: r.error || r.provider });
+      this.toast.add(r.provider === 'console'
+        ? { severity: 'warn', summary: 'Alerts are not set up', detail: 'Nothing was sent: the message was only written to the trading server\'s log.' }
+        : r.ok
+        ? { severity: 'success', summary: 'Test alert sent', detail: `Provider: ${r.provider}` }
+        : { severity: 'error', summary: 'Test alert failed', detail: r.error || r.results?.find(x => x.error)?.error || r.provider });
     } catch (err) {
-      this.fail('WhatsApp test failed', err);
+      this.fail('Test alert failed', err);
     } finally {
       this.testingWhatsApp = false;
     }

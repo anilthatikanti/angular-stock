@@ -76,8 +76,10 @@ export class SignalCardComponent {
     const n = this.signal.notified;
     if (!n) return null;
     if (n.skipped) return { text: n.reason ? `Not sent: ${n.reason}` : 'Not sent', severity: 'secondary' };
-    if (n.ok) return { text: `WhatsApp sent (${n.provider})`, severity: 'success' };
-    return { text: `WhatsApp failed${n.error ? ': ' + n.error : ''}`, severity: 'danger' };
+    if (n.provider === 'console') return { text: 'Not sent: alerts not set up', severity: 'warning' };
+    if (n.ok) return { text: `Alert sent (${n.provider})`, severity: 'success' };
+    const error = n.error || n.results?.find(r => r.error)?.error;
+    return { text: `Alert failed${error ? ': ' + error : ''}`, severity: 'danger' };
   }
 
   get backtestWeak(): boolean {
