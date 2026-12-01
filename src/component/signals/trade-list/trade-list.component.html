@@ -7,6 +7,9 @@
   @for (f of filters; track f.id) {
   <button type="button" class="chip" [class.on]="filter === f.id" (click)="choose(f.id)">{{ f.label }} {{ count(f.id) }}</button>
   }
+  @if (weakCount) {
+  <button type="button" class="chip" [class.on]="showWeak" (click)="showWeak = !showWeak">{{ showWeak ? 'Hide' : 'Show' }} not strong {{ weakCount }}</button>
+  }
 </div>
 
 @if (error) {
@@ -33,7 +36,8 @@
         <div class="flex align-items-center gap-2 flex-wrap">
           <b class="sym">{{ name(t.symbol) }}</b>
           <p-tag [value]="statusText(t.status)" [severity]="severity(t.status)" />
-          <span class="muted text-xs">{{ labels[t.strategy] || t.strategy }} · {{ t.candleTime | date: 'd MMM' }} · {{ t.confidence }} confidence</span>
+          @if (t.strong) { <p-tag value="STRONG" severity="info" /> }
+          <span class="muted text-xs">{{ labels[t.strategy] || t.strategy }} · {{ t.candleTime | date: 'd MMM' }}{{ t.stopAtr ? ' · stop ' + t.stopAtr + ' ATR away' : '' }}{{ t.strong ? '' : ' · not strong' }}</span>
         </div>
         <p-button icon="pi pi-chart-line" [text]="true" [rounded]="true" size="small" ariaLabel="Show chart" (onClick)="chart(t)" />
       </header>
@@ -89,7 +93,7 @@
       }
     </article>
     } @empty {
-    <p class="muted text-sm">None.</p>
+    <p class="muted text-sm">{{ showWeak || !weakCount ? 'None.' : 'No strong setup here.' }}</p>
     }
   </section>
   }

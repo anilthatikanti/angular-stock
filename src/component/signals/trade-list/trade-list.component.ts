@@ -35,6 +35,7 @@ export class TradeListComponent implements OnInit, OnDestroy {
   error = '';
   filter: Filter = 'open';
   openKey = '';
+  showWeak = false; // only strong setups by default, the same as the Telegram alerts
   private filterChosen = false;
   private timer?: ReturnType<typeof setTimeout>;
   private destroyed = false;
@@ -96,18 +97,28 @@ export class TradeListComponent implements OnInit, OnDestroy {
   entries(direction: 'LONG' | 'SHORT'): ITradeEntry[] {
     const st = this.statusesOf(this.filter);
     return (this.data?.entries || [])
-      .filter((t) => t.direction === direction && st.includes(t.status))
+      .filter((t) => t.direction === direction && st.includes(t.status) && this.visible(t))
       .sort((a, b) => this.strength(b) - this.strength(a) || +new Date(b.candleTime) - +new Date(a.candleTime));
   }
 
-  /** Sort order only: the AI's confidence, then whether the engine's checks agree. Not a chance of winning. */
+  private visible(t: ITradeEntry): boolean {
+    return this.showWeak || t.strong !== false;
+  }
+
+  /** Not strong ones in the chosen filter. */
+  get weakCount(): number {
+    const st = this.statusesOf(this.filter);
+    return (this.data?.entries || []).filter((t) => st.includes(t.status) && t.strong === false).length;
+  }
+
+  /** Sort order only: the widest stop first, then whether the engine's checks agree. Not a chance of winning. */
   private strength(t: ITradeEntry): number {
-    return (({ high: 4, medium: 2 } as Record<string, number>)[t.confidence ?? 'low'] ?? 0) + (t.verdict === t.ruleVerdict ? 1 : 0);
+    return (t.stopAtr ?? 0) + (t.verdict === t.ruleVerdict ? 0.01 : 0);
   }
 
   count(f: Filter): number {
     const st = this.statusesOf(f);
-    return (this.data?.entries || []).filter((t) => st.includes(t.status)).length;
+    return (this.data?.entries || []).filter((t) => st.includes(t.status) && this.visible(t)).length;
   }
 
   name(symbol: string): string {

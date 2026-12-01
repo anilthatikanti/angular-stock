@@ -13,7 +13,6 @@
     <div class="flex align-items-center gap-2 flex-wrap">
       <p-tag [value]="review.verdict" [severity]="severity(review.verdict)" [pTooltip]="verdictText[review.verdict]" />
       <span class="title">AI decision</span>
-      @if (review.confidence) { <span class="muted text-xs">{{ review.confidence }} confidence</span> }
       @if (review.disagrees) {
       <span class="muted text-xs" pTooltip="The engine's checks are evidence only; the AI's decision is final.">(checks would say {{ review.ruleVerdict }})</span>
       }

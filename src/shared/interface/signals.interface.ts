@@ -85,6 +85,8 @@ export interface ITradeEntry {
   verdict: ReviewVerdict;
   ruleVerdict: ReviewVerdict;
   confidence: string | null;
+  stopAtr?: number | null;
+  strong?: boolean;
   plan: ITradePlan;
   invalidation: string;
   summary: string;
