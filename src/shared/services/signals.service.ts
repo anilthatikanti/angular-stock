@@ -11,6 +11,7 @@ import {
   IScannerStatus,
   ISignal,
   IAnalystState,
+  IResults,
   ITradeEntry,
   ITradeList,
   TradeStatus,
@@ -74,6 +75,11 @@ export class SignalsService {
   /** Long/short list kept by the AI analyst. */
   tradeList(): Promise<ITradeList> {
     return firstValueFrom(this.http.get<ITradeList>(`${this.base}/list`));
+  }
+
+  /** What happened to every signal, and how often it worked. */
+  results(): Promise<IResults> {
+    return firstValueFrom(this.http.get<IResults>(`${this.base}/results`));
   }
 
   /** Start the AI over all undecided candidates (runs in the background on the server). */

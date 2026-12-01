@@ -89,6 +89,13 @@
       </ng-template>
     </p-tabPanel>
 
+    <!-- ================= RESULTS ================= -->
+    <p-tabPanel header="Results">
+      <ng-template pTemplate="content">
+        <app-results [labels]="labels" />
+      </ng-template>
+    </p-tabPanel>
+
     <!-- ================= ANALYZE ================= -->
     <p-tabPanel header="Analyze">
       <p class="muted text-sm mb-3">Find long and short setups on one stock, then let the AI judge each one with only what was known that day. Nothing is stored and no alert is sent.</p>

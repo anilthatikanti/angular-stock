@@ -27,6 +27,7 @@ import {
 import { SignalCardComponent, STRATEGY_LABELS } from './signal-card/signal-card.component';
 import { SignalChartComponent } from './signal-chart/signal-chart.component';
 import { TradeListComponent } from './trade-list/trade-list.component';
+import { ResultsComponent } from './results/results.component';
 import { StockPickerComponent } from './stock-picker/stock-picker.component';
 
 type Option<T> = { label: string; value: T };
@@ -38,7 +39,7 @@ type Option<T> = { label: string; value: T };
     CommonModule, DecimalPipe, FormsModule,
     TabViewModule, ButtonModule, TagModule, DropdownModule,
     TableModule, DialogModule, CheckboxModule, ProgressSpinnerModule, TooltipModule,
-    SignalCardComponent, SignalChartComponent, StockPickerComponent, TradeListComponent,
+    SignalCardComponent, SignalChartComponent, StockPickerComponent, TradeListComponent, ResultsComponent,
   ],
   templateUrl: './signals.component.html',
   styleUrl: './signals.component.css',
@@ -46,7 +47,7 @@ type Option<T> = { label: string; value: T };
 export class SignalsComponent implements OnInit, OnDestroy {
   labels = STRATEGY_LABELS;
   activeTab = 0;
-  readonly scannerTab = 4; // has its own scan button
+  readonly scannerTab = 5; // has its own scan button
 
   // status / scanner
   status?: IScannerStatus;

@@ -1,0 +1,74 @@
+@if (error) {
+<div class="msg bad">{{ error }}</div>
+}
+@if (data; as d) {
+<div class="bar">
+  <h3>Accuracy of the signals the AI said TAKE</h3>
+  <p-button icon="pi pi-refresh" label="Refresh" size="small" [text]="true" [loading]="loading" (onClick)="load()" />
+</div>
+<div class="tiles">
+  <div><span>Won</span><b>{{ winText(d.take) }}</b><small>{{ d.take.won }} of {{ d.take.finished }} finished{{ d.take.winRange ? ' · true rate ' + d.take.winRange[0] + '–' + d.take.winRange[1] + '%' : '' }}</small></div>
+  <div><span>Average result</span><b [class.red]="(d.take.avgR ?? 0) < 0" [class.green]="(d.take.avgR ?? 0) > 0">{{ d.take.avgR === null ? '–' : d.take.avgR + 'R' }}</b><small>total {{ d.take.totalR }}R</small></div>
+  <div><span>Reached T1</span><b>{{ d.take.t1Rate === null ? '–' : d.take.t1Rate + '%' }}</b><small>of finished trades</small></div>
+  <div><span>Needed to break even</span><b>{{ d.take.breakEven === null ? '–' : d.take.breakEven + '%' }}</b><small>with these wins and losses</small></div>
+  <div><span>Still running</span><b>{{ d.take.running }}</b><small>{{ d.take.waiting }} waiting, {{ d.take.notTriggered }} not triggered</small></div>
+</div>
+@if (!d.take.enough) {
+<div class="msg">Only {{ d.take.finished }} finished trades. At least {{ d.minToJudge }} are needed before this accuracy means much.</div>
+}
+
+<div class="bar chips">
+  @for (f of filters; track f.id) {
+  <button type="button" class="chip" [class.on]="filter === f.id" (click)="filter = f.id">{{ f.label }} {{ count(f.id) }}</button>
+  }
+</div>
+@if (rows.length) {
+<div class="list">
+  @for (r of rows; track r.key) {
+  <div class="row" [ngClass]="r.state">
+    <div class="who"><b>{{ r.side }} {{ short(r.symbol) }}</b><span class="muted">{{ name(r.strategy) }} · {{ r.candleTime | date: 'd MMM' }} · AI {{ r.verdict }}{{ r.sent ? ' · alert sent' : '' }}</span></div>
+    <div class="what"><b>{{ r.text }}</b>
+      <span class="muted">@if (r.entryPrice) { entered ₹{{ r.entryPrice | number: '1.2-2' }} · }stop ₹{{ r.stopLoss | number: '1.2-2' }}@if (r.state === 'running') { · now ₹{{ r.lastPrice | number: '1.2-2' }} }@if (r.exitTime && r.state !== 'not_triggered') { · out {{ r.exitTime | date: 'd MMM' }} }</span></div>
+    <div class="res" [class.green]="(r.r ?? 0) > 0" [class.red]="(r.r ?? 0) < 0">{{ r.r === null ? '–' : (r.r > 0 ? '+' : '') + (r.r | number: '1.2-2') + 'R' }}</div>
+  </div>
+  }
+</div>
+} @else {
+<p class="muted">None.</p>
+}
+
+<h3 class="mt">Compare</h3>
+<div class="groups">
+  @for (g of groupTitles; track g.id) {
+  <div class="group">
+    <b>{{ g.title }}</b>
+    <table>
+      <tr><th></th><th>Finished</th><th>Won</th><th>Avg</th></tr>
+      @for (s of d.groups[g.id]; track s.name) {
+      <tr><td>{{ name(s.name || '') }}</td><td>{{ s.finished }} of {{ s.signals }}</td><td>{{ winText(s) }}</td><td [class.red]="(s.avgR ?? 0) < 0" [class.green]="(s.avgR ?? 0) > 0">{{ s.avgR === null ? '–' : s.avgR + 'R' }}</td></tr>
+      }
+    </table>
+  </div>
+  }
+</div>
+@if (d.paper; as p) {
+<h3 class="mt">Paper test: buying dips (no alerts, do not trade)</h3>
+<div class="group">
+  <p class="muted note">Started {{ p.rule.start | date: 'd MMM y' }}, new signals only. It failed the first test, so it must prove itself: judged once at {{ p.summary.judgeAt }} finished trades.
+    Buys the next open after a sharp 2-day dip in an uptrend and sells after the bounce, within 10 days.</p>
+  <div class="tiles">
+    <div><span>Progress</span><b>{{ p.summary.finished }} / {{ p.summary.judgeAt }}</b><small>{{ p.summary.running }} open · {{ p.summary.verdict === 'collecting' ? 'still collecting' : p.summary.verdict }}</small></div>
+    <div><span>Won</span><b>{{ p.summary.winRate === null ? '–' : p.summary.winRate + '%' }}</b><small>{{ p.summary.won }} trades</small></div>
+    <div><span>Average</span><b [class.red]="(p.summary.avgPct ?? 0) < 0" [class.green]="(p.summary.avgPct ?? 0) > 0">{{ p.summary.avgPct === null ? '–' : p.summary.avgPct + '%' }}</b><small>per trade, after costs</small></div>
+    <div><span>Average stock</span><b>{{ p.summary.benchmarkPct === null ? '–' : p.summary.benchmarkPct + '%' }}</b><small>same days</small></div>
+  </div>
+  @for (t of p.trades.slice(0, 15); track t.symbol + t.candleTime) {
+  <div class="paper"><span><b>{{ short(t.symbol) }}</b> <span class="muted">{{ t.candleTime | date: 'd MMM' }} · {{ t.entry ? '₹' + (t.entry | number: '1.2-2') + ' · ' : '' }}{{ t.reason }}</span></span>
+    <b [class.red]="(t.pct ?? 0) < 0" [class.green]="(t.pct ?? 0) > 0">{{ t.pct === undefined || t.pct === null ? '–' : (t.pct > 0 ? '+' : '') + (t.pct | number: '1.2-2') + '%' }}</b></div>
+  } @empty { <p class="muted note">No dip found yet.</p> }
+</div>
+}
+<p class="muted note">R = your planned risk (entry to stop). −1R is one full stop loss. Entry is the next day's open after the signal, and costs of 0.25% are included. Running trades are not counted until they finish.</p>
+} @else if (loading) {
+<p class="muted">Loading…</p>
+}

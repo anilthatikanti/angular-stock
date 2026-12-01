@@ -96,6 +96,62 @@ export interface ITradeEntry {
   history: { at: string; by: string; status: TradeStatus; note: string | null }[];
 }
 
+export type ResultState = 'waiting' | 'not_triggered' | 'running' | 'won' | 'failed';
+
+export interface IResultSummary {
+  name?: string;
+  signals: number;
+  waiting: number;
+  notTriggered: number;
+  running: number;
+  finished: number;
+  won: number;
+  failed: number;
+  winRate: number | null;
+  winRange: [number, number] | null;
+  t1Rate: number | null;
+  avgR: number | null;
+  totalR: number;
+  breakEven: number | null;
+  enough: boolean;
+}
+
+export interface IResultRow {
+  key: string;
+  symbol: string;
+  side: Side;
+  strategy: StrategyName;
+  candleTime: string;
+  verdict: ReviewVerdict;
+  sent: boolean;
+  planEntry: number | null;
+  stopLoss: number | null;
+  entryPrice: number | null;
+  lastPrice: number | null;
+  r: number | null;
+  targetsHit: number;
+  bars: number;
+  exitTime: string | null;
+  state: ResultState;
+  text: string;
+}
+
+export interface IPaper {
+  rule: { id: string; start: string; judgeAt: number };
+  updatedAt: string | null;
+  summary: { finished: number; running: number; won: number; winRate: number | null; avgPct: number | null; benchmarkPct: number | null; betterBy: number | null; judgeAt: number; verdict: 'collecting' | 'passed' | 'failed' };
+  trades: { symbol: string; candleTime: string; open: boolean; entry: number | null; exit?: number; reason: string; pct?: number; benchmark?: number | null }[];
+}
+
+export interface IResults {
+  take: IResultSummary;
+  all: IResultSummary;
+  groups: Record<'decision' | 'strategy' | 'direction' | 'alert', IResultSummary[]>;
+  minToJudge: number;
+  rows: IResultRow[];
+  paper?: IPaper;
+}
+
 export interface IAnalystState {
   running: boolean;
   total: number;
