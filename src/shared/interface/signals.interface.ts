@@ -124,6 +124,7 @@ export interface IResultRow {
   candleTime: string;
   verdict: ReviewVerdict;
   sent: boolean;
+  limited?: string | null;
   planEntry: number | null;
   stopLoss: number | null;
   entryPrice: number | null;
@@ -265,6 +266,7 @@ export interface IScannerStatus {
   nseOpen: boolean;
   scanner: { enabled: boolean; interval: SignalInterval; everyMin: number; everyMinOpen?: number; outsideMarket?: boolean; strategies: StrategyName[] };
   alertProvider: string;
+  limits?: { maxNewPerDay: number; maxOpen: number; open: number; today: number };
   analyst?: IAnalystState;
   morning?: { enabled: boolean; time: string; last: { date: string; at: string; ok: boolean; provider?: string; error?: string | null; newTrades?: number; session?: string } | null };
   lastScan: IScanReport | null;

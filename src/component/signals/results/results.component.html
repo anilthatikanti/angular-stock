@@ -26,7 +26,7 @@
 <div class="list">
   @for (r of rows; track r.key) {
   <div class="row" [ngClass]="r.state">
-    <div class="who"><b>{{ r.side }} {{ short(r.symbol) }}</b><span class="muted">{{ name(r.strategy) }} · {{ r.candleTime | date: 'd MMM' }} · AI {{ r.verdict }}{{ r.sent ? ' · alert sent' : '' }}</span></div>
+    <div class="who"><b>{{ r.side }} {{ short(r.symbol) }}</b><span class="muted">{{ name(r.strategy) }} · {{ r.candleTime | date: 'd MMM' }} · AI {{ r.verdict }}{{ r.sent ? ' · alert sent' : r.limited ? ' · ' + r.limited : '' }}</span></div>
     <div class="what"><b>{{ r.text }}</b>
       <span class="muted">@if (r.entryPrice) { entered ₹{{ r.entryPrice | number: '1.2-2' }} · }stop ₹{{ r.stopLoss | number: '1.2-2' }}@if (r.state === 'running') { · now ₹{{ r.lastPrice | number: '1.2-2' }} }@if (r.exitTime && r.state !== 'not_triggered') { · out {{ r.exitTime | date: 'd MMM' }} }</span></div>
     <div class="res" [class.green]="(r.r ?? 0) > 0" [class.red]="(r.r ?? 0) < 0">{{ r.r === null ? '–' : (r.r > 0 ? '+' : '') + (r.r | number: '1.2-2') + 'R' }}</div>
