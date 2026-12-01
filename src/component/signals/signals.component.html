@@ -50,6 +50,9 @@
         <p-button icon="pi pi-times" size="small" [text]="true" (onClick)="filterSymbol = ''; loadSignals()" ariaLabel="Clear stock filter" pTooltip="Show all stocks" />
         }
         <span class="muted text-sm ml-auto">{{ visibleSignals.length }} signal(s)</span>
+        @if (weakCount) {
+        <p-button [label]="(showWeak ? 'Hide' : 'Show') + ' not strong (' + weakCount + ')'" size="small" [text]="true" (onClick)="showWeak = !showWeak" />
+        }
         @if (skippedCount) {
         <p-button [label]="(showSkipped ? 'Hide' : 'Show') + ' skipped (' + skippedCount + ')'" size="small" [text]="true" (onClick)="showSkipped = !showSkipped" />
         }
@@ -69,8 +72,8 @@
       } @else if (!visibleSignals.length) {
       <div class="empty">
         <i class="pi pi-inbox"></i>
-        <p>No signals to trade or watch.</p>
-        <p class="muted text-sm">The AI skipped all {{ skippedCount }} setup(s) found so far. Add more stocks in the <b>Scanner</b> tab to check more of the market.</p>
+        <p>No strong signals right now.</p>
+        <p class="muted text-sm">{{ weakCount }} not strong{{ skippedCount ? ' and ' + skippedCount + ' skipped by the AI' : '' }}; use the buttons above to see them. Add more stocks in the <b>Scanner</b> tab to check more of the market.</p>
       </div>
       } @else {
       <div class="cards">
@@ -309,6 +312,7 @@
               <a class="setup-link cursor-pointer text-primary" (click)="openSetup(s.key)">{{ s.side }} {{ labelOf(s.strategy) }}</a>
               <span class="muted text-xs">&nbsp;{{ s.candleTime | date: 'd MMM' }}{{ s.forming ? ' (candle forming)' : '' }}</span>
               @for (p of r.patterns; track p.name) { <span class="pattern" [pTooltip]="patternTip(p)">{{ p.label }}</span> }
+              @if ((signalOf(s.key)?.stopAtr ?? 0) >= (status?.limits?.minStopAtr ?? 1.5)) { <p-tag value="STRONG" severity="info" /> }
               @if (s.isNew) { <p-tag value="NEW" severity="success" /> }
             </td>
             <td class="ai" [class.text-green-600]="verdictOf(s.key) === 'TAKE'"><b>{{ verdictOf(s.key) }}</b></td>

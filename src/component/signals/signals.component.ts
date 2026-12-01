@@ -63,6 +63,7 @@ export class SignalsComponent implements OnInit, OnDestroy {
   signalsError = '';
   filterStrategy: StrategyName | null = null;
   filterSymbol = '';
+  showWeak = false; // only strong setups by default, the same as the Telegram alerts
   showSkipped = false; // setups the AI turned down stay stored (scorecard) but are hidden
   strategyOptions: Option<StrategyName | null>[] = [{ label: 'All strategies', value: null }];
 
@@ -158,7 +159,7 @@ export class SignalsComponent implements OnInit, OnDestroy {
   }
 
   get visibleSignals(): ISignal[] {
-    const list = this.showSkipped ? [...this.signals] : this.signals.filter((s) => !this.isSkipped(s));
+    const list = this.signals.filter((s) => (this.showSkipped || !this.isSkipped(s)) && (this.showWeak || this.isStrong(s)));
     return list.sort((a, b) => +new Date(b.candleTime) - +new Date(a.candleTime) || this.strength(b) - this.strength(a));
   }
 
@@ -170,8 +171,19 @@ export class SignalsComponent implements OnInit, OnDestroy {
     return verdict + Math.min(s.stopAtr ?? 0, 5) + (r.verdict === r.ruleVerdict ? 0.01 : 0);
   }
 
+  /** Stop far enough away; the server's limit (0 = every setup counts). */
+  private isStrong(s: ISignal): boolean {
+    const min = this.status?.limits?.minStopAtr ?? 1.5;
+    return !min || (s.stopAtr ?? 0) >= min;
+  }
+
+  /** Hidden by each button, given the other one. */
   get skippedCount(): number {
-    return this.signals.filter((s) => this.isSkipped(s)).length;
+    return this.signals.filter((s) => this.isSkipped(s) && (this.showWeak || this.isStrong(s))).length;
+  }
+
+  get weakCount(): number {
+    return this.signals.filter((s) => !this.isStrong(s) && (this.showSkipped || !this.isSkipped(s))).length;
   }
 
   private isJudged(s: ISignal): boolean {
