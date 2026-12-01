@@ -138,7 +138,7 @@ export interface IResultRow {
 }
 
 export interface IPaper {
-  rule: { id: string; start: string; judgeAt: number };
+  rule: { id: string; start: string; judgeAt: number; title: string; text: string };
   updatedAt: string | null;
   summary: { finished: number; running: number; won: number; winRate: number | null; avgPct: number | null; benchmarkPct: number | null; betterBy: number | null; judgeAt: number; verdict: 'collecting' | 'passed' | 'failed' };
   trades: { symbol: string; candleTime: string; open: boolean; entry: number | null; exit?: number; reason: string; pct?: number; benchmark?: number | null }[];
@@ -150,7 +150,7 @@ export interface IResults {
   groups: Record<'decision' | 'strategy' | 'direction' | 'alert', IResultSummary[]>;
   minToJudge: number;
   rows: IResultRow[];
-  paper?: IPaper;
+  papers?: IPaper[];
 }
 
 export interface IAnalystState {

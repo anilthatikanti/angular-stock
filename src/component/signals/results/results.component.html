@@ -51,11 +51,11 @@
   </div>
   }
 </div>
-@if (d.paper; as p) {
-<h3 class="mt">Paper test: buying dips (no alerts, do not trade)</h3>
+@for (p of d.papers; track p.rule.id) {
+<h3 class="mt">Paper test: {{ p.rule.title }} (no alerts, do not trade)</h3>
 <div class="group">
   <p class="muted note">Started {{ p.rule.start | date: 'd MMM y' }}, new signals only. It failed the first test, so it must prove itself: judged once at {{ p.summary.judgeAt }} finished trades.
-    Buys the next open after a sharp 2-day dip in an uptrend and sells after the bounce, within 10 days.</p>
+    {{ p.rule.text }}</p>
   <div class="tiles">
     <div><span>Progress</span><b>{{ p.summary.finished }} / {{ p.summary.judgeAt }}</b><small>{{ p.summary.running }} open · {{ p.summary.verdict === 'collecting' ? 'still collecting' : p.summary.verdict }}</small></div>
     <div><span>Won</span><b>{{ p.summary.winRate === null ? '–' : p.summary.winRate + '%' }}</b><small>{{ p.summary.won }} trades</small></div>
@@ -65,7 +65,7 @@
   @for (t of p.trades.slice(0, 15); track t.symbol + t.candleTime) {
   <div class="paper"><span><b>{{ short(t.symbol) }}</b> <span class="muted">{{ t.candleTime | date: 'd MMM' }} · {{ t.entry ? '₹' + (t.entry | number: '1.2-2') + ' · ' : '' }}{{ t.reason }}</span></span>
     <b [class.red]="(t.pct ?? 0) < 0" [class.green]="(t.pct ?? 0) > 0">{{ t.pct === undefined || t.pct === null ? '–' : (t.pct > 0 ? '+' : '') + (t.pct | number: '1.2-2') + '%' }}</b></div>
-  } @empty { <p class="muted note">No dip found yet.</p> }
+  } @empty { <p class="muted note">No signal yet.</p> }
 </div>
 }
 <p class="muted note">R = your planned risk (entry to stop). −1R is one full stop loss. Entry is the next day's open after the signal, and costs of 0.25% are included. Running trades are not counted until they finish.</p>
