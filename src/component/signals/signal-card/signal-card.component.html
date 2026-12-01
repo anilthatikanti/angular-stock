@@ -11,6 +11,9 @@
       @if (!signal.aiReview) {
       <p-tag [value]="reviewing ? 'AI: deciding…' : 'AI: not decided'" severity="secondary" styleClass="text-xs" />
       }
+      @if ((signal.stopAtr ?? 0) >= 1.5) {
+      <p-tag value="STRONG" severity="info" styleClass="text-xs" pTooltip="Stop is at least 1.5 ATR away. These did better in past data; not a promise." />
+      }
       @if (signal.candleClosed === false) {
       <p-tag value="candle forming" severity="warning" pTooltip="The candle had not closed when this signal fired; it can still change." />
       }

@@ -343,7 +343,7 @@
         <div><span class="label">Before market</span><span>{{ m.enabled ? m.time + ' IST on trading days' : 'off' }}{{ m.last ? ' · last ' + (m.last.at | date: 'd MMM, HH:mm') + (m.last.provider === 'console' ? ' (not sent: alerts not set up)' : m.last.ok ? ' sent' : ' failed: ' + m.last.error) : '' }}</span></div>
         }
         @if (status.limits; as l) {
-        <div><span class="label">Limits</span><span>{{ l.maxNewPerDay || 'no limit on' }} new a day ({{ l.today }} today), {{ l.maxOpen || 'no limit on' }} open ({{ l.open }} now)</span></div>
+        <div><span class="label">Limits</span><span>{{ l.minStopAtr ? 'strong only (stop ' + l.minStopAtr + '+ ATR), ' : '' }}{{ l.maxNewPerDay || 'no limit on' }} new a day ({{ l.today }} today), {{ l.maxOpen || 'no limit on' }} open ({{ l.open }} now)</span></div>
         }
         <div><span class="label">Alerts</span><span>{{ status.alertProvider === 'console' ? 'not set up' : status.alertProvider }}</span></div>
       </div>

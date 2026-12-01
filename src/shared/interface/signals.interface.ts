@@ -214,6 +214,7 @@ export interface IPattern {
 }
 
 export interface ISignal {
+  stopAtr?: number; // stop distance in ATR; 1.5 or more = strong
   patterns?: IPattern[];
   key: string;
   symbol: string;
@@ -266,7 +267,7 @@ export interface IScannerStatus {
   nseOpen: boolean;
   scanner: { enabled: boolean; interval: SignalInterval; everyMin: number; everyMinOpen?: number; outsideMarket?: boolean; strategies: StrategyName[] };
   alertProvider: string;
-  limits?: { maxNewPerDay: number; maxOpen: number; open: number; today: number };
+  limits?: { minStopAtr?: number; maxNewPerDay: number; maxOpen: number; open: number; today: number };
   analyst?: IAnalystState;
   morning?: { enabled: boolean; time: string; last: { date: string; at: string; ok: boolean; provider?: string; error?: string | null; newTrades?: number; session?: string } | null };
   lastScan: IScanReport | null;
