@@ -41,6 +41,8 @@ export interface IIntradayCard {
   upper: number | null;
   lower: number | null;
   levels: IIntradayLevels;
+  /** Next option expiry of this index, 15:30 India time. */
+  expiry: { at: string; kind: 'weekly' | 'monthly' };
   trades: IIntradayTrade[];
   skippedNear: number;
   skippedWeak: number;

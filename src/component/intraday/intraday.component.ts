@@ -31,6 +31,8 @@ export class IntradayComponent implements OnInit, OnDestroy {
   dayOptions: { label: string; value: string }[] = [];
   trade: IIntradayTrade | null = null;
 
+  now = Date.now();
+  private clock?: ReturnType<typeof setInterval>;
   private request = 0;
   private timer?: ReturnType<typeof setInterval>;
 
@@ -39,6 +41,7 @@ export class IntradayComponent implements OnInit, OnDestroy {
   ngOnInit() {
     this.title.setTitle('Intraday | Angular Stock');
     this.loadCards();
+    this.clock = setInterval(() => (this.now = Date.now()), 1000);
     // New 5-minute candles only arrive in market hours; a hidden page does not ask.
     this.timer = setInterval(() => {
       if (!document.hidden && this.marketHours()) this.refresh();
@@ -47,6 +50,7 @@ export class IntradayComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     clearInterval(this.timer);
+    clearInterval(this.clock);
   }
 
   private marketHours(): boolean {
@@ -117,6 +121,18 @@ export class IntradayComponent implements OnInit, OnDestroy {
 
   where(c: IIntradayCard): string {
     return { above: 'Above the previous high', below: 'Below the previous low', between: 'Between the previous high and low' }[c.position];
+  }
+
+  lastDay(c: IIntradayCard): boolean {
+    return Date.parse(c.expiry.at) - this.now < 24 * 3600e3;
+  }
+
+  /** "4d 23h 10m", with seconds on the last day. */
+  countdown(c: IIntradayCard): string {
+    const s = Math.floor((Date.parse(c.expiry.at) - this.now) / 1000);
+    if (s <= 0) return 'Expired';
+    const d = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60;
+    return d ? `${d}d ${h}h ${m}m` : `${h}h ${m}m ${s % 60}s`;
   }
 
   why(t: IIntradayTrade): string {

@@ -19,6 +19,8 @@ button.card:hover, .trade:hover { border-color: #94a3b8; }
 .tag.wide { display: block; margin-top: 8px; padding: 6px 10px; }
 .pairs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; color: #64748b; font-size: 12px; }
 .pairs b { color: #0f172a; white-space: nowrap; }
+.expiry { border-top: 1px solid #eef2f6; padding-top: 6px; color: #64748b; font-size: 12px; font-variant-numeric: tabular-nums; }
+.expiry b:not(.red) { color: #0f172a; }
 .panel { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-top: 12px; }
 .split { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 16px; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: #475569; margin-top: 6px; }
