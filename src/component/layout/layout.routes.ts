@@ -22,6 +22,11 @@ export const routes: Routes = [
       import('../signals/signals.component').then((m) => m.SignalsComponent),
   },
   {
+    path: 'intraday',
+    loadComponent: () =>
+      import('../intraday/intraday.component').then((m) => m.IntradayComponent),
+  },
+  {
     path: 'performance',
     loadComponent: () =>
       import('../performance/performance.component').then(

@@ -1,0 +1,122 @@
+<div class="head">
+  <div>
+    <h3>Intraday levels</h3>
+    <p class="muted">For learning. Tap an index to see your plan's lines already drawn. No alerts, no orders.</p>
+  </div>
+  <p-button icon="pi pi-refresh" label="Refresh" size="small" [outlined]="true" [loading]="loadingCards" (onClick)="refresh()" />
+</div>
+
+@if (cardsError) {
+<div class="msg bad">{{ cardsError }}</div>
+}
+@if (!cards.length && loadingCards) {
+<div class="center"><p-progressSpinner styleClass="w-3rem h-3rem" strokeWidth="4" /></div>
+}
+
+<div class="cards">
+  @for (c of cards; track c.id) {
+  @if (c.error) {
+  <div class="card"><b>{{ c.name }}</b><span class="red">{{ c.error }}</span></div>
+  } @else {
+  <button type="button" class="card" [class.on]="selected === c.id" [attr.aria-pressed]="selected === c.id" (click)="open(c.id)">
+    <span class="line"><b>{{ c.name }}</b><span [class]="c.change >= 0 ? 'green' : 'red'">{{ c.change >= 0 ? '+' : '' }}{{ c.changePct | number : '1.2-2' }}%</span></span>
+    <span class="price">{{ c.last | number : '1.2-2' }}</span>
+    <span class="tag">{{ where(c) }}</span>
+    <span class="pairs">
+      <span>Prev high <b>{{ c.levels.high | number : '1.0-0' }}</b></span>
+      <span>Prev low <b>{{ c.levels.low | number : '1.0-0' }}</b></span>
+      <span>EMA 9 <b>{{ c.ema | number : '1.0-0' }}</b></span>
+      <span>30% stop <b>{{ c.levels.stopDistance | number : '1.0-0' }} pts</b></span>
+    </span>
+  </button>
+  }
+  }
+</div>
+
+@if (selected) {
+@if (detailError) {
+<div class="msg bad">{{ detailError }}</div>
+} @else if (!detail) {
+<div class="center"><p-progressSpinner styleClass="w-3rem h-3rem" strokeWidth="4" /></div>
+} @else {
+<section class="panel">
+  <div class="head">
+    <div>
+      <h3>{{ detail.name }}</h3>
+      <p class="muted">Lines from {{ dayName(detail.prevDay) }}, for {{ dayName(detail.day) }}. 5-minute candles, India time.</p>
+    </div>
+    <p-dropdown [options]="dayOptions" [(ngModel)]="day" (onChange)="changeDay()" optionLabel="label" optionValue="value" ariaLabel="Day" [disabled]="loadingDetail" />
+  </div>
+
+  <div class="split">
+    <div class="chart">
+      <app-intraday-chart [data]="detail" [trade]="trade" />
+      <div class="legend">
+        <span><i class="dot" style="background: #2563eb"></i>Call (C): buy and sell</span>
+        <span><i class="dot" style="background: #db2777"></i>Put (P): buy and sell</span>
+        <span><i style="background: #111827"></i>EMA 9</span>
+        <span><i style="background: #0f766e"></i>Previous high and low</span>
+        <span><i style="background: #8b5cf6"></i>Bollinger Bands</span>
+        <span><i style="background: #475569"></i>Strong volume</span>
+        <span><i style="background: #dc2626"></i>Stop of the picked trade</span>
+      </div>
+    </div>
+
+    <div class="info">
+      <table>
+        <tr><td>Previous high</td><td>{{ detail.levels.high | number : '1.2-2' }}</td></tr>
+        <tr><td>Previous low</td><td>{{ detail.levels.low | number : '1.2-2' }}</td></tr>
+        <tr><td>Upper band</td><td>{{ detail.upper === null ? '–' : (detail.upper | number : '1.2-2') }}</td></tr>
+        <tr><td>Lower band</td><td>{{ detail.lower === null ? '–' : (detail.lower | number : '1.2-2') }}</td></tr>
+        <tr><td>EMA 9</td><td>{{ detail.ema | number : '1.2-2' }}</td></tr>
+        <tr><td>Last price</td><td>{{ detail.last | number : '1.2-2' }}</td></tr>
+        @if (trade) {
+        <tr><td>Entry of trade {{ detail.trades.indexOf(trade) + 1 }}</td><td>{{ trade.entry | number : '1.2-2' }}</td></tr>
+        <tr><td>{{ trade.direction === 'CALL' ? 'Call stop, below entry' : 'Put stop, above entry' }}</td><td class="red">{{ trade.stop | number : '1.2-2' }}</td></tr>
+        }
+      </table>
+      <p class="muted">The stop is {{ detail.levels.stopDistance | number : '1.0-0' }} points from the entry (30% of the previous day's high − low): below it for a call, above it for a put.</p>
+      <p class="tag wide">Last price: {{ where(detail).toLowerCase() }}. Last candle closed {{ detail.emaSide }} EMA 9.</p>
+    </div>
+  </div>
+
+  <h4>What your rules would have done</h4>
+  @if (detail.trades.length) {
+  <div class="trades">
+    @for (t of detail.trades; track t.entryTime) {
+    <button type="button" class="trade" [class.on]="trade === t" [attr.aria-pressed]="trade === t" (click)="trade = t">
+      <b [class]="t.direction === 'CALL' ? 'call' : 'put'">{{ t.direction === 'CALL' ? 'C' : 'P' }}{{ $index + 1 }} {{ t.direction === 'CALL' ? 'Call' : 'Put' }} {{ time(t.entryTime) }}</b>
+      <span class="muted">Entry {{ t.entry | number : '1.0-0' }} · Stop {{ t.stop | number : '1.0-0' }} · Target {{ t.target === null ? 'none left' : (t.target | number : '1.0-0') }} · {{ t.kind === 'bubble' ? 'Bubble, volume not checked' : 'Volume ' + (t.volume | number : '1.1-1') + 'x' }}</span>
+      <span>{{ why(t) }}{{ t.exitTime && t.why !== '15:10' ? ' ' + time(t.exitTime) : '' }}</span>
+      <b [class]="(t.points ?? 0) >= 0 ? 'green' : 'red'">{{ t.points === null ? '–' : (t.points > 0 ? '+' : '') + (t.points | number : '1.0-0') + ' pts' }}</b>
+    </button>
+    }
+  </div>
+  <p class="muted">Total {{ total(detail) > 0 ? '+' : '' }}{{ total(detail) | number : '1.0-0' }} index points, before option price and charges.</p>
+  } @else {
+  <p class="muted">{{ detail.day === 'next' ? 'The market has not opened for this day yet.' : 'No trade: no bubble entry, and no band touch with a strong-volume close back across EMA 9, with enough room to the next level.' }}</p>
+  }
+  @if (detail.skippedWeak) {
+  <p class="muted">{{ detail.skippedWeak }} EMA 9 {{ detail.skippedWeak === 1 ? 'cross was' : 'crosses were' }} skipped because the volume was weak or not known and there was no bubble.</p>
+  }
+  @if (detail.skippedNear) {
+  <p class="muted">{{ detail.skippedNear }} {{ detail.skippedNear === 1 ? 'signal was' : 'signals were' }} skipped because the previous high or low was too close.</p>
+  }
+
+  <details>
+    <summary>Rules and where the data comes from</summary>
+    <ul>
+      <li>There are two ways in: a band touch with strong volume, or a bubble.</li>
+      <li>Band touch, call: a candle touches the lower Bollinger Band, then within 30 minutes one closes back above EMA 9. Put: the upper band, then a close back below EMA 9.</li>
+      <li>The candle that crosses EMA 9 needs at least {{ detail.rules.volume }} times the average volume of the 20 candles before it. The 09:15 candle can't pass this: its volume is not available while the market is open.</li>
+      <li>Bubble: the bands are opening and at least {{ detail.rules.bubble }} times their narrowest width of the last 30 minutes. A close across EMA 9 on that candle or the one before gives the entry: above is a call, below is a put. Volume is not checked.</li>
+      <li>An index has no volume of its own, so {{ detail.volumeFund }} volume is used{{ detail.id === 'SENSEX' ? ' (a NIFTY fund, because SENSEX funds trade too little)' : '' }}.</li>
+      <li>Enter when the next candle opens, until 15:05. At most 4 trades a day, one at a time.</li>
+      <li>Sell at the next previous-day high or low, at the stop, or at 15:10. No new trade after that.</li>
+      <li>No trade when that high or low is nearer than half the stop distance: too little to gain.</li>
+      <li>Prices come from Yahoo and can be late. These rules are not proven and this is not advice.</li>
+    </ul>
+  </details>
+</section>
+}
+}
